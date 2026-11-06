@@ -28,6 +28,18 @@ export function ToolProvider({ children }: { children: React.ReactNode }) {
   const selectedToolRef = useRef<Tool>(selectedTool);
   const selectedColorRef = useRef(selectedColor);
 
+  const updateSelectedTool: React.Dispatch<React.SetStateAction<Tool>> = (nextTool) => {
+    const next = typeof nextTool === "function" ? nextTool(selectedToolRef.current) : nextTool;
+    selectedToolRef.current = next;
+    setSelectedTool(next);
+  };
+
+  const updateSelectedColor: React.Dispatch<React.SetStateAction<string>> = (nextColor) => {
+    const next = typeof nextColor === "function" ? nextColor(selectedColorRef.current) : nextColor;
+    selectedColorRef.current = next;
+    setSelectedColor(next);
+  };
+
   // keep ref in sync with state
   useEffect(() => {
     selectedToolRef.current = selectedTool;
@@ -37,7 +49,7 @@ export function ToolProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ToolContext.Provider
-      value={{ selectedTool, setSelectedTool, selectedToolRef, selectedColor, setSelectedColor, selectedColorRef }}
+      value={{ selectedTool, setSelectedTool: updateSelectedTool, selectedToolRef, selectedColor, setSelectedColor: updateSelectedColor, selectedColorRef }}
     >
       {children}
     </ToolContext.Provider>

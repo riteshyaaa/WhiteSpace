@@ -135,14 +135,22 @@ export default async function InitializeCanvas(
     const editor = document.createElement("textarea");
     editor.setAttribute("aria-label", "Text on whiteboard");
     editor.setAttribute("maxlength", "10000");
-    editor.className = "fixed z-20 resize-none overflow-hidden rounded border border-dashed border-white/40 bg-black/20 px-1 outline-none focus:border-indigo-400";
+    editor.className = "fixed resize-none overflow-hidden outline-none";
     editor.spellcheck = true;
     editor.style.boxSizing = "border-box";
-    editor.style.padding = "2px 4px";
+    editor.style.position = "fixed";
+    editor.style.zIndex = "1000";
+    editor.style.padding = "3px 6px";
     editor.style.fontFamily = "Arial, sans-serif";
     editor.style.color = selectedColorRef.current;
     editor.style.caretColor = selectedColorRef.current;
+    editor.style.backgroundColor = "rgba(18, 18, 18, 0.92)";
+    editor.style.border = "1px solid rgba(255, 255, 255, 0.65)";
+    editor.style.borderRadius = "4px";
+    editor.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.25)";
     editor.style.whiteSpace = "pre-wrap";
+    editor.style.overflowWrap = "anywhere";
+    editor.placeholder = "Type here… (Enter to finish)";
     textEditor = editor;
     textEditorPosition = { x, y: y + 24 };
     editor.addEventListener("input", updateTextEditorPosition);
@@ -151,14 +159,19 @@ export default async function InitializeCanvas(
       if (event.key === "Escape") {
         event.preventDefault();
         finishTextEditor(false);
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      } else if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         finishTextEditor(true);
       }
     });
     document.body.append(editor);
     updateTextEditorPosition();
-    editor.focus();
+    // Focus after the canvas pointer event finishes; focusing during pointerdown
+    // can be overridden by the browser's default focus handling for the click.
+    window.requestAnimationFrame(() => {
+      if (textEditor !== editor || !editor.isConnected) return;
+      editor.focus({ preventScroll: true });
+    });
   };
   const applyHistory = (entry: HistoryEntry, undo: boolean) => {
     const shapeToRemove = undo ? entry.after : entry.before;
@@ -280,7 +293,6 @@ export default async function InitializeCanvas(
         redraw();
         return;
       }
-      canvas.setPointerCapture(event.pointerId);
     }
     if (event.button === 1) {
       panning = screenPoint(event);
@@ -289,9 +301,11 @@ export default async function InitializeCanvas(
       return;
     }
     if (!canEdit || socket.readyState !== WebSocket.OPEN) return;
-    if (event.pointerType !== "touch") canvas.setPointerCapture(event.pointerId);
     const cursor = point(event);
     const tool = selectedToolRef.current;
+    // Keep the click that opens the text editor out of pointer capture so the
+    // newly focused textarea receives normal pointer and keyboard input.
+    if (tool !== "text") canvas.setPointerCapture(event.pointerId);
     if (tool === "select") {
       const hits = hitTestAll([...shapes.values()], cursor.x, cursor.y, ctx);
       if (hits.length > 0) {

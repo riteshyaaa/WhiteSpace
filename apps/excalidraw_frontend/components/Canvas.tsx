@@ -103,7 +103,7 @@ export default function Canvas({
           <IconButton icon={<Minus size={19} />} label="Straight line tool" activated={selectedTool === "line"} onClick={() => setSelectedTool("line")} disabled={!canEdit} />
           <IconButton icon={<ArrowRight size={19} />} label="Arrow tool" activated={selectedTool === "arrow"} onClick={() => setSelectedTool("arrow")} disabled={!canEdit} />
           <IconButton icon={<Pencil size={19} />} label="Freehand tool" activated={selectedTool === "freehand"} onClick={() => setSelectedTool("freehand")} disabled={!canEdit} />
-          <IconButton icon={<Type size={19} />} label="Text tool: click the canvas to type" activated={selectedTool === "text"} onClick={() => setSelectedTool("text")} disabled={!canEdit} />
+          <IconButton icon={<Type size={19} />} label="Text tool: click the canvas to type, Enter to finish, Shift+Enter for a new line" activated={selectedTool === "text"} onClick={() => setSelectedTool("text")} disabled={!canEdit} />
           <span className="mx-1 h-7 w-px bg-black/10" />
           <label title="Stroke color" className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-black/10">
             <input type="color" aria-label="Stroke color" value={selectedColor} disabled={!canEdit} onChange={(event) => setSelectedColor(event.target.value)} className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0 disabled:cursor-not-allowed" />
