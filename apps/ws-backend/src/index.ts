@@ -1,147 +1,334 @@
-import { WebSocket, WebSocketServer } from "ws";
-import jwt from "jsonwebtoken";
-import { JWT_SECRET } from "@repo/backend-common/config";
+import { ClientRealtimeMessageSchema, type BoardShape, type RoomRole } from "@repo/common/type";
 import { prisma } from "@repo/db";
+import { WebSocket, WebSocketServer } from "ws";
+import { verifyToken } from "./auth/verify-token";
+import { sendError } from "./protocol/send-error";
+import { getRoomRole } from "./rooms/room-membership";
 
-const wss = new WebSocketServer({ port: 8081 });
-
-interface User {
+interface ConnectedUser {
   ws: WebSocket;
-  rooms: string[];
   userId: string;
+  displayName: string;
+  rooms: Map<string, RoomRole>;
+  pending: Promise<void>;
+  lastCursorAt: number;
 }
 
-const users: User[] = [];
+const port = Number(process.env.WS_PORT) || 8081;
+const server = new WebSocketServer({ port, maxPayload: 1_000_000 });
+const connectedUsers = new Set<ConnectedUser>();
 
-function checkUser(token: string): string | null {
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    if (typeof decoded === "string") {
-      return null;
-    }
-    if (!decoded || !decoded.userId) {
-      return null;
-    }
-    return decoded.userId;
-  } catch (error) {
-    return null;
-  }
-}
+server.on("listening", () => {
+  console.log(`WebSocket server listening on port ${port}`);
+});
 
-wss.on("connection", function connection(ws, request) {
-  const fullUrl = new URL(request.url!, "http://localhost:8081"); // base required
-
-  const token = fullUrl.searchParams.get("token");
+server.on("connection", (ws, request) => {
+  const requestUrl = new URL(request.url ?? "/", `http://localhost:${port}`);
+  const token = requestUrl.searchParams.get("token");
 
   if (!token || token.length > 500) {
     ws.close(1008, "Invalid token");
     return;
   }
 
-  const userId = checkUser(token);
-  if (userId == null) {
-    ws.close();
+  const userId = verifyToken(token);
+  if (!userId) {
+    ws.close(1008, "Unauthorized");
     return;
   }
 
-  users.push({
-    userId,
-    rooms: [],
-    ws,
-  });
+  const user: ConnectedUser = { ws, userId, displayName: "Member", rooms: new Map(), pending: Promise.resolve(), lastCursorAt: 0 };
+  connectedUsers.add(user);
 
-  ws.on("message", async function message(data) {
-    let parseData: { type?: string; roomId?: unknown; message?: string };
-    try {
-      parseData = JSON.parse(data.toString());
-    } catch {
-      ws.send(
-        JSON.stringify({ type: "error", message: "Invalid message format" })
-      );
-      return;
-    }
-
-    // Normalize roomId to a string for all in-memory bookkeeping.
-    const roomId =
-      parseData.roomId != null ? String(parseData.roomId) : undefined;
-
-    if (parseData.type === "join_room") {
-      if (!roomId) return;
-      const user = users.find((x) => x.ws === ws);
-      if (user && !user.rooms.includes(roomId)) {
-        user.rooms.push(roomId);
-      }
-      return;
-    }
-
-    if (parseData.type === "leave_room") {
-      if (!roomId) return;
-      const user = users.find((x) => x.ws === ws);
-      if (!user) return;
-      user.rooms = user.rooms.filter((r) => r !== roomId);
-      return;
-    }
-
-    if (parseData.type === "chat") {
-      if (!roomId) return;
-      const message = parseData.message;
-      if (typeof message !== "string") return;
-
-      const user = users.find((x) => x.ws === ws);
-      if (!user) return;
-
-      // Check if user is in that room
-      if (!user.rooms.includes(roomId)) {
-        ws.send(
-          JSON.stringify({
-            type: "error",
-            message: "You are not in this room",
-          })
-        );
-        return;
-      }
-
-      try {
-        await prisma.chat.create({
-          data: {
-            roomId: Number(roomId),
-            message,
-            userId,
-          },
-        });
-      } catch (err) {
-        console.error("Failed to persist chat message", err);
-        ws.send(
-          JSON.stringify({ type: "error", message: "Failed to save message" })
-        );
-        return;
-      }
-
-      // Send message to everyone who is in that room
-      users.forEach((u) => {
-        if (u.rooms.includes(roomId)) {
-          u.ws.send(
-            JSON.stringify({
-              type: "chat",
-              roomId,
-              from: userId,
-              message,
-            })
-          );
-        }
+  ws.on("message", (data) => {
+    user.pending = user.pending
+      .then(() => handleClientMessage(user, data.toString()))
+      .catch((error: unknown) => {
+        console.error("Failed to process WebSocket message", error);
+        sendError(user.ws, "SERVER_ERROR", "The server could not process this message");
       });
-    }
   });
 
-  // Clean up on disconnect so we don't leak users or broadcast to dead sockets.
-  ws.on("close", function close() {
-    const index = users.findIndex((x) => x.ws === ws);
-    if (index !== -1) {
-      users.splice(index, 1);
+  ws.on("close", () => {
+    connectedUsers.delete(user);
+    for (const roomKey of user.rooms.keys()) {
+      void broadcastToRoom(roomKey, Number(roomKey), {
+        type: "cursor_left", roomId: roomKey, userId: user.userId,
+      }).catch((error: unknown) => console.error("Failed to broadcast cursor departure", error));
     }
+    user.rooms.clear();
   });
 
-  ws.on("error", function error(err) {
-    console.error("WebSocket error", err);
+  ws.on("error", (error) => {
+    console.error("WebSocket connection error", error);
   });
 });
+
+async function handleClientMessage(user: ConnectedUser, rawMessage: string) {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(rawMessage);
+  } catch {
+    sendError(user.ws, "INVALID_JSON", "Message must be valid JSON");
+    return;
+  }
+
+  const parsed = ClientRealtimeMessageSchema.safeParse(decoded);
+  if (!parsed.success) {
+    sendError(user.ws, "INVALID_MESSAGE", "Message does not match the protocol");
+    return;
+  }
+
+  try {
+    const message = parsed.data;
+    const roomKey = String(message.roomId);
+
+    if (message.type === "join_room") {
+      const role = await getRoomRole(message.roomId, user.userId);
+      if (!role) {
+        sendError(user.ws, "ROOM_FORBIDDEN", "You do not have access to this room");
+        return;
+      }
+
+      user.rooms.set(roomKey, role);
+      const profile = await prisma.user.findUnique({
+        where: { id: user.userId },
+        select: { name: true },
+      });
+      user.displayName = profile?.name?.trim() || "Member";
+      if (user.ws.readyState === WebSocket.OPEN) {
+        user.ws.send(JSON.stringify({ type: "room_joined", roomId: roomKey, role, displayName: user.displayName }));
+      }
+      return;
+    }
+
+    if (message.type === "leave_room") {
+      user.rooms.delete(roomKey);
+      await broadcastToRoom(roomKey, message.roomId, {
+        type: "cursor_left", roomId: roomKey, userId: user.userId,
+      });
+      return;
+    }
+
+    if (message.type === "shape_create") {
+      await persistAndBroadcastShape(user, roomKey, message.roomId, message.shape);
+      return;
+    }
+
+    if (message.type === "shape_update") {
+      await updateAndBroadcastShape(user, roomKey, message.roomId, message.shape);
+      return;
+    }
+
+    if (message.type === "shape_delete") {
+      await deleteAndBroadcastShape(user, roomKey, message.roomId, message.shapeId, message.version);
+      return;
+    }
+
+    if (message.type === "cursor") {
+      const now = Date.now();
+      if (now - user.lastCursorAt < 33) return;
+      user.lastCursorAt = now;
+      const role = await authorizeRoomWrite(user, roomKey, message.roomId, true);
+      if (!role) return;
+      await broadcastToRoom(roomKey, message.roomId, {
+        type: "cursor_moved", roomId: roomKey, userId: user.userId,
+        displayName: user.displayName, x: message.x, y: message.y,
+      });
+      return;
+    }
+
+    await persistAndBroadcast(user, roomKey, message.roomId, message.message);
+  } catch (error) {
+    console.error("Failed to handle WebSocket message", error);
+    sendError(user.ws, "SERVER_ERROR", "The server could not process this message");
+  }
+}
+
+async function persistAndBroadcastShape(
+  sender: ConnectedUser,
+  roomKey: string,
+  roomId: number,
+  shape: BoardShape,
+) {
+  if (!await authorizeRoomWrite(sender, roomKey, roomId)) return;
+
+  await prisma.roomShape.create({
+    data: {
+      id: shape.id,
+      roomId,
+      createdById: sender.userId,
+      type: shape.type.toUpperCase() as "RECT" | "ELLIPSE" | "DIAMOND" | "LINE" | "ARROW" | "FREEHAND" | "TEXT",
+      version: 1,
+      data: { ...shape, version: 1 },
+    },
+  });
+
+  await broadcastToRoom(roomKey, roomId, {
+    type: "shape_created", roomId: roomKey, shape: { ...shape, version: 1 },
+  });
+}
+
+async function updateAndBroadcastShape(
+  sender: ConnectedUser,
+  roomKey: string,
+  roomId: number,
+  shape: BoardShape,
+) {
+  if (!await authorizeRoomWrite(sender, roomKey, roomId)) return;
+  const nextVersion = shape.version + 1;
+  const result = await prisma.roomShape.updateMany({
+    where: { id: shape.id, roomId, version: shape.version },
+    data: {
+      type: shape.type.toUpperCase() as "RECT" | "ELLIPSE" | "DIAMOND" | "LINE" | "ARROW" | "FREEHAND" | "TEXT",
+      version: nextVersion,
+      data: { ...shape, version: nextVersion },
+    },
+  });
+  if (result.count === 0) {
+    const current = await prisma.roomShape.findFirst({
+      where: { id: shape.id, roomId },
+      select: { data: true, version: true },
+    });
+    if (!current) {
+      sender.ws.send(JSON.stringify({
+        type: "shape_deleted", roomId: roomKey, shapeId: shape.id,
+      }));
+      return;
+    }
+    sender.ws.send(JSON.stringify({
+      type: "shape_conflict",
+      roomId: roomKey,
+      shape: { ...(current.data as object), version: current.version },
+    }));
+    return;
+  }
+  await broadcastToRoom(roomKey, roomId, {
+    type: "shape_updated", roomId: roomKey, shape: { ...shape, version: nextVersion },
+  });
+}
+
+async function deleteAndBroadcastShape(
+  sender: ConnectedUser,
+  roomKey: string,
+  roomId: number,
+  shapeId: string,
+  version: number,
+) {
+  if (!await authorizeRoomWrite(sender, roomKey, roomId)) return;
+  const result = await prisma.roomShape.deleteMany({ where: { id: shapeId, roomId, version } });
+  if (result.count === 0) {
+    const current = await prisma.roomShape.findFirst({
+      where: { id: shapeId, roomId },
+      select: { data: true, version: true },
+    });
+    if (!current) {
+      sendError(sender.ws, "SHAPE_NOT_FOUND", "This shape no longer exists");
+      return;
+    }
+    sender.ws.send(JSON.stringify({
+      type: "shape_conflict",
+      roomId: roomKey,
+      shape: { ...(current.data as object), version: current.version },
+    }));
+    return;
+  }
+  await broadcastToRoom(roomKey, roomId, { type: "shape_deleted", roomId: roomKey, shapeId });
+}
+
+async function authorizeRoomWrite(
+  user: ConnectedUser,
+  roomKey: string,
+  roomId: number,
+  allowViewer = false,
+) {
+  if (!user.rooms.has(roomKey)) {
+    sendError(user.ws, "NOT_IN_ROOM", "Join the room before sending updates");
+    return null;
+  }
+  const role = await getRoomRole(roomId, user.userId);
+  if (!role) {
+    user.rooms.delete(roomKey);
+    sendError(user.ws, "ROOM_FORBIDDEN", "You no longer have access to this room");
+    return null;
+  }
+  user.rooms.set(roomKey, role);
+  if (!allowViewer && role === "VIEWER") {
+    sendError(user.ws, "READ_ONLY", "Your room role does not allow edits");
+    return null;
+  }
+  return role;
+}
+
+async function broadcastToRoom(
+  roomKey: string,
+  roomId: number,
+  message: object,
+) {
+  const event = JSON.stringify(message);
+  await Promise.all(Array.from(connectedUsers, async (recipient) => {
+    if (!recipient.rooms.has(roomKey)) return;
+    const role = await getRoomRole(roomId, recipient.userId);
+    if (!role) {
+      recipient.rooms.delete(roomKey);
+      sendError(recipient.ws, "ROOM_FORBIDDEN", "You no longer have access to this room");
+      return;
+    }
+    recipient.rooms.set(roomKey, role);
+    if (recipient.ws.readyState === WebSocket.OPEN) recipient.ws.send(event);
+  }));
+}
+
+async function persistAndBroadcast(
+  sender: ConnectedUser,
+  roomKey: string,
+  roomId: number,
+  message: string,
+) {
+  if (!sender.rooms.has(roomKey)) {
+    sendError(sender.ws, "NOT_IN_ROOM", "Join the room before sending messages");
+    return;
+  }
+
+  const senderRole = await getRoomRole(roomId, sender.userId);
+  if (!senderRole) {
+    sender.rooms.delete(roomKey);
+    sendError(sender.ws, "ROOM_FORBIDDEN", "You no longer have access to this room");
+    return;
+  }
+  sender.rooms.set(roomKey, senderRole);
+
+  if (senderRole === "VIEWER") {
+    sendError(sender.ws, "READ_ONLY", "Your room role does not allow edits");
+    return;
+  }
+
+  await prisma.chat.create({
+    data: { roomId, message, userId: sender.userId },
+  });
+
+  const event = JSON.stringify({
+    type: "chat",
+    roomId: roomKey,
+    from: sender.userId,
+    message,
+  });
+
+  await Promise.all(
+    Array.from(connectedUsers, async (recipient) => {
+      if (!recipient.rooms.has(roomKey)) return;
+
+      const currentRole = await getRoomRole(roomId, recipient.userId);
+      if (!currentRole) {
+        recipient.rooms.delete(roomKey);
+        sendError(recipient.ws, "ROOM_FORBIDDEN", "You no longer have access to this room");
+        return;
+      }
+
+      recipient.rooms.set(roomKey, currentRole);
+      if (recipient.ws.readyState === WebSocket.OPEN) {
+        recipient.ws.send(event);
+      }
+    }),
+  );
+}
