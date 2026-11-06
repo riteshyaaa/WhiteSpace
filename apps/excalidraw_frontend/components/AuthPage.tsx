@@ -22,22 +22,55 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
     setLoading(true);
 
     try {
+      let token: string;
+
       if (isSignin) {
         const res = await axios.post(`${BACKEND_URL}/signin`, {
           email,
           password,
         });
-        setToken(res.data.token);
-        router.push("/");
+        token = res.data.token;
       } else {
-        await axios.post(`${BACKEND_URL}/signup`, {
+        const signup = await axios.post(`${BACKEND_URL}/signup`, {
           name,
           email,
           password,
         });
-        // Account created — send the user to sign in.
-        router.push("/signin");
+        if (!signup.data.verificationEmailSent) {
+          window.localStorage.setItem(
+            "whitespace:verificationMessage",
+            "Your account was created, but the verification email could not be sent. Configure SMTP or resend it below.",
+          );
+        }
+        // Sign in so the verification page can offer a protected resend action.
+        const res = await axios.post(`${BACKEND_URL}/signin`, {
+          email,
+          password,
+        });
+        token = res.data.token;
       }
+
+      setToken(token);
+      const nextPath = new URLSearchParams(window.location.search).get("next");
+      if (nextPath?.startsWith("/") && !nextPath.startsWith("//")) {
+        if (!isSignin) {
+          window.localStorage.setItem("whitespace:verificationNext", nextPath);
+          router.replace("/verify-email?pending=1");
+          return;
+        }
+        router.replace(nextPath);
+        return;
+      }
+      if (!isSignin) {
+        router.replace("/verify-email?pending=1");
+        return;
+      }
+      const room = await axios.post(
+        `${BACKEND_URL}/room/default`,
+        {},
+        { headers: { Authorization: token } },
+      );
+      router.replace(`/canvas/${room.data.roomId}`);
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(
