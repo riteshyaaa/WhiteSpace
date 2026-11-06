@@ -14,24 +14,95 @@ datasource db {
 }
 
 model User {
-  id       String  @id @default(uuid())
-  email    String  @unique
-  password String
-  name     String?
-  avatar   String?
-  rooms Room[]
-  chats Chat[]
+  id                 String           @id @default(uuid())
+  email              String           @unique
+  password           String
+  name               String?
+  avatar             String?
+  emailVerifiedAt    DateTime?
+  emailVerificationTokenHash String?   @unique
+  emailVerificationExpiresAt DateTime?
+  rooms              Room[]
+  chats              Chat[]
+  roomMemberships    RoomMember[]
+  invitationsCreated RoomInvitation[] @relation("InvitationCreator")
+  createdShapes      RoomShape[]      @relation("ShapeCreator")
 }
 
 model Room {
-  id        Int      @id @default(autoincrement())
-  slug      String   @unique
-  createdAt DateTime @default(now())
-  adminId   String
-  admin     User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
-  chats     Chat[]
+  id          Int              @id @default(autoincrement())
+  name        String           @default("Untitled room")
+  slug        String           @unique
+  createdAt   DateTime         @default(now())
+  adminId     String
+  admin       User             @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  chats       Chat[]
+  memberships RoomMember[]
+  invitations RoomInvitation[]
+  shapes      RoomShape[]
 
   @@index([adminId])
+}
+
+enum RoomRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model RoomMember {
+  roomId    Int
+  userId    String
+  role      RoomRole @default(VIEWER)
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId, roomId])
+}
+
+model RoomInvitation {
+  id          String    @id @default(uuid())
+  roomId      Int
+  createdById String
+  email       String
+  role        RoomRole  @default(VIEWER)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@index([email, expiresAt])
+}
+
+enum ShapeType {
+  RECT
+  ELLIPSE
+  DIAMOND
+  LINE
+  ARROW
+  FREEHAND
+  TEXT
+}
+
+model RoomShape {
+  id          String    @id
+  roomId      Int
+  createdById String
+  type        ShapeType
+  version     Int       @default(1)
+  data        Json
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("ShapeCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@index([createdById])
 }
 
 model Chat {
