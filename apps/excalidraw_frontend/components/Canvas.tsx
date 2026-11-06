@@ -1,81 +1,134 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Circle, Diamond, Minus, MousePointer2, Pencil, Plus, Redo2, RectangleHorizontalIcon, Trash2, Type, Undo2 } from "lucide-react";
+import Link from "next/link";
+import type { RoomRole } from "@repo/common/type";
 import InitializeCanvas from "@/draw";
 import { useTool } from "@/context/ToolContext";
 import { IconButton } from "./IconButton";
-import { Circle, Pencil, RectangleHorizontalIcon } from "lucide-react";
 
 export default function Canvas({
   roomId,
   socket,
+  role,
 }: {
   roomId: string;
   socket: WebSocket;
+  role: RoomRole;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // ✅ CONTEXT (NO local state)
-  const { selectedTool, setSelectedTool, selectedToolRef } = useTool();
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [canvasError, setCanvasError] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const { selectedTool, setSelectedTool, selectedToolRef, selectedColor, setSelectedColor, selectedColorRef } = useTool();
+  const canEdit = role === "OWNER" || role === "EDITOR";
 
   useEffect(() => {
-    if (!canvasRef.current) return;
+    const updateSize = () => {
+      setSize({ width: window.innerWidth, height: window.innerHeight });
+    };
 
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
+
+  useEffect(() => {
+    const handleZoom = (event: Event) => {
+      const nextZoom = (event as CustomEvent<number>).detail;
+      if (typeof nextZoom === "number") setZoom(nextZoom);
+    };
+    window.addEventListener("whitespace:zoom-changed", handleZoom);
+    return () => window.removeEventListener("whitespace:zoom-changed", handleZoom);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || size.width === 0 || size.height === 0) return;
+
+    let disposed = false;
     let cleanup: (() => void) | undefined;
+    const handleShapeLoadError = () => {
+      setCanvasError("Saved shapes could not be loaded. Realtime drawing is still available; refresh to try again.");
+    };
+    window.addEventListener("whitespace:canvas-load-error", handleShapeLoadError);
 
-    InitializeCanvas(
-      canvasRef.current,
-      roomId,
-      socket,
-      selectedToolRef // 🔥 PASS REF (NOT STATE)
-    ).then((result) => {
-      cleanup = typeof result === "function" ? result : undefined;
+    void InitializeCanvas(canvas, roomId, socket, selectedToolRef, selectedColorRef, canEdit).then(
+      (disposeCanvas) => {
+        if (disposed) {
+          disposeCanvas();
+          return;
+        }
+        cleanup = disposeCanvas;
+      },
+    ).catch((error: unknown) => {
+      console.error("Could not initialize board", error);
+      setCanvasError("Could not load this board. Refresh to try again.");
     });
 
     return () => {
+      disposed = true;
+      window.removeEventListener("whitespace:canvas-load-error", handleShapeLoadError);
       cleanup?.();
     };
-  }, [roomId, socket, selectedToolRef]);
+  }, [roomId, socket, selectedToolRef, canEdit, size.width, size.height]);
 
   return (
-    <div
-      style={{
-        height: "100vh",
-        overflow: "hidden",
-      }}
-    >
-      <canvas
-        ref={canvasRef}
-        width={window.innerWidth}
-        height={window.innerHeight}
-      />
+    <div className="h-screen overflow-hidden bg-black">
+      <canvas ref={canvasRef} width={size.width} height={size.height} className="touch-none" aria-label="Collaborative whiteboard" />
 
-      {/* Toolbar */}
-      <div
-        style={{
-          position: "fixed",
-          top: "10px",
-          left: "10px",
-        }}
-      >
-        <div className="flex gap-2">
-          {/* <IconButton
-            icon={<Pencil />}
-            activated={selectedTool === "pencil"}
-            onClick={() => setSelectedTool("pencil")}
-          /> */}
+      <Link href="/rooms" className="fixed right-3 top-3 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-neutral-700 shadow-lg transition hover:bg-white">
+        Rooms
+      </Link>
+
+      <div className="fixed left-1/2 top-3 z-10 w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 rounded-2xl border border-neutral-300/80 bg-neutral-200/95 p-1.5 shadow-lg backdrop-blur">
+        <div className="flex flex-wrap items-center gap-0.5">
+          <IconButton icon={<MousePointer2 size={19} />} label="Select and move" activated={selectedTool === "select"} onClick={() => setSelectedTool("select")} disabled={!canEdit} />
           <IconButton
-            icon={<RectangleHorizontalIcon />}
+            icon={<RectangleHorizontalIcon size={20} />}
+            label="Rectangle tool"
             activated={selectedTool === "rect"}
             onClick={() => setSelectedTool("rect")}
+            disabled={!canEdit}
           />
           <IconButton
-            icon={<Circle />}
+            icon={<Circle size={20} />}
+            label="Circle tool"
             activated={selectedTool === "circle"}
             onClick={() => setSelectedTool("circle")}
+            disabled={!canEdit}
           />
+          <IconButton icon={<Diamond size={19} />} label="Diamond tool" activated={selectedTool === "diamond"} onClick={() => setSelectedTool("diamond")} disabled={!canEdit} />
+          <IconButton icon={<Minus size={19} />} label="Straight line tool" activated={selectedTool === "line"} onClick={() => setSelectedTool("line")} disabled={!canEdit} />
+          <IconButton icon={<ArrowRight size={19} />} label="Arrow tool" activated={selectedTool === "arrow"} onClick={() => setSelectedTool("arrow")} disabled={!canEdit} />
+          <IconButton icon={<Pencil size={19} />} label="Freehand tool" activated={selectedTool === "freehand"} onClick={() => setSelectedTool("freehand")} disabled={!canEdit} />
+          <IconButton icon={<Type size={19} />} label="Text tool: click the canvas to type" activated={selectedTool === "text"} onClick={() => setSelectedTool("text")} disabled={!canEdit} />
+          <span className="mx-1 h-7 w-px bg-black/10" />
+          <label title="Stroke color" className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-black/10">
+            <input type="color" aria-label="Stroke color" value={selectedColor} disabled={!canEdit} onChange={(event) => setSelectedColor(event.target.value)} className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0 disabled:cursor-not-allowed" />
+          </label>
+          <span className="mx-1 h-7 w-px bg-black/10" />
+          <IconButton icon={<Undo2 size={19} />} label="Undo (Ctrl+Z)" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:undo"))} disabled={!canEdit} />
+          <IconButton icon={<Redo2 size={19} />} label="Redo (Ctrl+Shift+Z)" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:redo"))} disabled={!canEdit} />
+          <IconButton icon={<Trash2 size={18} />} label="Delete selected shape" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:delete"))} disabled={!canEdit} />
         </div>
       </div>
+      <div className="fixed bottom-4 right-4 flex items-center gap-1 rounded-xl bg-white/95 p-1.5 shadow-lg" aria-label="Canvas zoom controls">
+        <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => window.dispatchEvent(new Event("whitespace:zoom-out"))} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 transition hover:bg-neutral-100">
+          <Minus size={18} />
+        </button>
+        <button type="button" title="Reset zoom" aria-label={`Reset zoom, currently ${Math.round(zoom * 100)} percent`} onClick={() => window.dispatchEvent(new Event("whitespace:zoom-reset"))} className="min-w-14 rounded-lg px-2 py-2 text-xs font-medium tabular-nums text-neutral-700 transition hover:bg-neutral-100">
+          {Math.round(zoom * 100)}%
+        </button>
+        <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => window.dispatchEvent(new Event("whitespace:zoom-in"))} className="grid h-9 w-9 place-items-center rounded-lg text-neutral-700 transition hover:bg-neutral-100">
+          <Plus size={18} />
+        </button>
+      </div>
+      <p className="pointer-events-none fixed bottom-5 left-4 max-w-[calc(100vw-12rem)] rounded-lg bg-white/90 px-3 py-2 text-xs text-neutral-600 shadow-sm">
+        Drag empty space to select many Â· Shift-click to toggle Â· Click overlapping shapes again to cycle
+      </p>
+      {canvasError && <p role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-xl bg-red-600 px-4 py-3 text-sm text-white shadow-lg">{canvasError}</p>}
     </div>
   );
 }
