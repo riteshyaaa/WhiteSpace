@@ -18,6 +18,9 @@ coverage
 # Turbo
 .turbo
 
+# Local Firecrawl research cache
+.firecrawl
+
 # Vercel
 .vercel
 
