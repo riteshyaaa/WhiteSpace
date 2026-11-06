@@ -2,10 +2,11 @@ import { resolve } from "node:path";
 import { loadEnvFile } from "node:process";
 import type { NextConfig } from "next";
 
-loadEnvFile(resolve(process.cwd(), "../../.env"));
+const workspaceRoot = resolve(process.cwd(), "../..");
+loadEnvFile(resolve(workspaceRoot, ".env"));
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  turbopack: { root: workspaceRoot },
 };
 
 export default nextConfig;

@@ -35,7 +35,7 @@ function App() {
               </h1>
               <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
                 A virtual whiteboard for sketching hand-drawn like diagrams.
-                Collaborative, end-to-end encrypted, and open source.
+                A shared whiteboard for making and organizing diagrams.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <Link href="/signup">
@@ -141,9 +141,9 @@ function App() {
                 <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mb-4">
                   <Lock className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">End-to-End Encrypted</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Room access controls</h3>
                 <p className="text-gray-600">
-                  Your data is encrypted in transit and at rest. Share links are encrypted by default.
+                  Invite room members as editors or viewers, and manage access from one place.
                 </p>
               </div>
 
@@ -231,7 +231,7 @@ function App() {
               Ready to start sketching?
             </h2>
             <p className="text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
-              Join millions of users who trust WhiteSpace for their visual thinking needs
+              Create a board, invite your team, and work through ideas together.
             </p>
             <Link href="/signup">
               <button className="bg-white text-blue-600 px-8 py-4 rounded-lg hover:bg-gray-100 transition font-medium text-lg shadow-lg">
