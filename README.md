@@ -1,171 +1,104 @@
 # WhiteSpace
 
-WhiteSpace is a collaborative online whiteboard built with Next.js, Express, WebSockets, Prisma, and PostgreSQL. Signed-in users can join a board room, draw rectangles and circles on a shared canvas, and see new shapes appear for other connected users in real time.
+WhiteSpace is a collaborative whiteboard monorepo. Signed-in users can create rooms, invite editors or viewers, and draw together on a shared canvas. The application uses Next.js, Express, WebSockets, Prisma, PostgreSQL, and a shared Zod contract package.
 
-> WhiteSpace is currently an early implementation. It uses a custom HTML canvas renderer and does not depend on the Excalidraw library.
+The canvas currently supports selection and moving, rectangles, circles, freehand strokes, text, stroke color, deletion, and undo/redo. Shape history is stored in PostgreSQL and realtime operations are broadcast to authorized room members.
 
-## Features
-
-- Account signup and sign-in with bcrypt password hashing and JWT authentication
-- Persistent board rooms backed by PostgreSQL
-- Realtime shape broadcast through WebSockets
-- Persisted drawing history that reloads with the board
-- Rectangle and circle drawing tools
-- Shared TypeScript, validation, database, linting, and UI packages in a `pnpm` workspace
-
-## Architecture
-
-```mermaid
-flowchart LR
-  Client[Next.js whiteboard\napps/excalidraw_frontend]
-  API[Express API\nport 3001]
-  Realtime[WebSocket server\nport 8081]
-  Database[(PostgreSQL)]
-
-  Client -->|signup, signin, history| API
-  Client -->|authenticated drawing events| Realtime
-  API --> Database
-  Realtime --> Database
-```
-
-## Repository structure
-
-| Path | Description |
-| --- | --- |
-| `apps/excalidraw_frontend` | Current user-facing Next.js whiteboard application. |
-| `apps/http-backend` | Express API for authentication, rooms, and persisted message history. |
-| `apps/ws-backend` | WebSocket service for room membership and realtime events. |
-| `apps/web` | Earlier text-chat prototype. It is separate from the main canvas app. |
-| `packages/db` | Prisma schema, migrations, and PostgreSQL client. |
-| `packages/common` | Shared Zod request-validation schemas. |
-| `packages/backend-common` | Shared backend configuration, including `JWT_SECRET`. |
-| `packages/ui` | Small shared React component library. |
-
-## Prerequisites
+## Requirements
 
 - Node.js 20.12 or later
 - pnpm 10
 - PostgreSQL
 
-Install pnpm if needed:
+Install dependencies:
 
 ```bash
 corepack enable
 corepack prepare pnpm@10.27.0 --activate
-```
-
-## Local setup
-
-Install workspace dependencies:
-
-```bash
 pnpm install
 ```
 
-Copy the root environment template once, then edit the database credentials and JWT secret:
+## Configure and run
+
+Copy the root environment template and set your database credentials and JWT secret:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-The workspace services and Prisma configuration read this root `.env`; no per-app environment files are needed. Keep the same `JWT_SECRET` for both backend services.
-
-Make sure PostgreSQL is running and the account in `DATABASE_URL` can create databases (`CREATEDB`). The database name in that URL can be `whitespace` or another name you choose; `pnpm dev` creates it when missing, generates the Prisma client, applies pending migrations, builds the database package, and starts the three WhiteSpace services. Each service loads the same root `.env` automatically:
+All packages read the single root `.env`. The PostgreSQL account in `DATABASE_URL` needs permission to create a database the first time the app runs. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` to send verification and invitation email. Port 587 uses STARTTLS; port 465 uses TLS. `pnpm dev` ensures that database exists, generates the Prisma client, applies migrations, builds the database package, and starts the HTTP API, WebSocket server, and frontend:
 
 ```bash
 pnpm dev
 ```
 
-Open the whiteboard at `http://localhost:3000`. The HTTP API listens on port `3001`, and realtime events use port `8081`.
+Open `http://localhost:3000`. The API listens on port `3001` and WebSockets use port `8081` by default. Set `NEXT_PUBLIC_BACKEND_URL`, `NEXT_PUBLIC_WS_URL`, `FRONTEND_URL`, `PORT`, and `WS_PORT` in the root `.env` to override those values.
 
-The frontend defaults to `http://localhost:3001` for the API and `ws://localhost:8081` for realtime events. Override either when needed:
+## Rooms and access
 
-```bash
-NEXT_PUBLIC_BACKEND_URL="https://api.example.com"
-NEXT_PUBLIC_WS_URL="wss://ws.example.com"
-```
+Sign in to open your personal board. Use **Rooms** in the canvas toolbar to browse rooms you belong to or create a named room. Open **Manage** on a room to view members and, as its owner, create or revoke invitations, change editor/viewer roles, or remove members.
 
-Both Next.js applications use port `3000` by default. Run `excalidraw_frontend` for the whiteboard and start `apps/web` only after assigning it a different port.
+An invitation is a single-use link that expires after seven days and is bound to the invited email address. When SMTP is configured, WhiteSpace sends the link to that address; owners can still copy it from the room settings page. New accounts receive a verification link that expires after 24 hours. Email verification is required before an invitation can be accepted. If sending fails, the invitation link remains available to copy and signed-in users can request another verification email.
 
-## Using a board
+| Role | Read board | Edit board | Manage access |
+| --- | --- | --- | --- |
+| Owner | Yes | Yes | Yes |
+| Editor | Yes | Yes | No |
+| Viewer | Yes | No | No |
 
-1. Open `http://localhost:3000` and create an account.
-2. Sign in. The browser stores the returned JWT in `localStorage`.
-3. Create a room through the API, then open `/canvas/<roomId>`.
+## Monorepo layout
 
-Example room request:
+| Path | Purpose |
+| --- | --- |
+| `apps/excalidraw_frontend` | WhiteSpace UI, rooms, invitations, and canvas tools |
+| `apps/http-backend` | Authentication, room access, membership, invitations, and shape history API |
+| `apps/ws-backend` | Authenticated realtime room operations and cursors |
+| `packages/db` | Prisma schema, migrations, and database client |
+| `packages/common` | Shared validation schemas and realtime message contracts |
+| `packages/backend-common` | Shared backend configuration |
+| `docs/FEATURE_IMPLEMENTATION_PLAN.md` | Implementation status, architecture boundaries, and encryption design notes |
 
-```bash
-curl -X POST http://localhost:3001/room \
-  -H "Authorization: YOUR_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"product-planning"}'
-```
+## API overview
 
-The response contains `roomId`. For example, if it returns `{"roomId": 12}`, open `http://localhost:3000/canvas/12`.
+Protected endpoints accept an `Authorization` header with a JWT, either as a raw token or `Bearer <token>`.
 
-Room creation has no UI yet; it must currently be done through the API. Open the same canvas URL in another signed-in browser session to collaborate.
+| Method and path | Purpose |
+| --- | --- |
+| `POST /signup`, `POST /signin` | Create an account or obtain a JWT |
+| `POST /verify-email` | Verify an email using its one-time token |
+| `POST /email/verification/resend` | Send a new verification email (authenticated; rate limited) |
+| `POST /room/default` | Create or get the signed-in user's personal room |
+| `POST /room` | Create a named room |
+| `GET /rooms` | List rooms for the signed-in user |
+| `GET /rooms/:roomId` | Read room details when a member |
+| `GET /room/:slug` | Look up a room by slug when a member |
+| `GET /rooms/:roomId/members` | List room members |
+| `POST /room/:roomId/invitations` | Create a one-time invitation (owner only) |
+| `POST /invitations/accept` | Accept an invitation as the invited email account |
+| `PATCH /room/:roomId/members/:userId` | Change a member to editor or viewer (owner only) |
+| `DELETE /room/:roomId/members/:userId` | Remove a member (owner only) |
+| `GET /room/:roomId/shapes` | Load persisted board shapes |
 
-## HTTP API
+The HTTP API also retains `GET /chat/:roomId` for legacy message records. New canvas data uses the `RoomShape` model.
 
-The API expects the raw JWT in the `Authorization` header. Do not add a `Bearer` prefix.
+## Realtime messages
 
-| Method and path | Authentication | Description |
-| --- | --- | --- |
-| `POST /signup` | No | Creates a user from `name`, `email`, and `password`. |
-| `POST /signin` | No | Returns a JWT for valid `email` and `password`. |
-| `POST /room` | JWT | Creates a room from `{ "name": "..." }`. |
-| `GET /room/:slug` | JWT | Looks up a room's numeric ID by slug. |
-| `GET /chat/:roomId` | JWT | Returns the latest 50 saved messages for a room. |
+Connect to `ws://localhost:8081?token=<JWT>`, then join an authorized room with `{ "type": "join_room", "roomId": 12 }`. Client edits use `shape_create`, `shape_update`, and `shape_delete`; cursor presence uses `cursor`. The server validates messages, checks room membership and role, persists shape changes, and then broadcasts them. `packages/common/src/types.ts` is the protocol source of truth.
 
-Signup accepts at most 20 requests per 15-minute window.
+## Current boundaries
 
-## WebSocket messages
-
-Connect to `ws://localhost:8081?token=YOUR_JWT`, then join a room before drawing:
-
-```json
-{ "type": "join_room", "roomId": "12" }
-```
-
-The client sends drawings using `chat` messages. The `message` field contains a serialized shape:
-
-```json
-{
-  "type": "chat",
-  "roomId": "12",
-  "message": "{\"shape\":{\"type\":\"rect\",\"x\":20,\"y\":20,\"width\":160,\"height\":100}}"
-}
-```
-
-Supported shape types are `rect` and `circle`. The WebSocket server saves messages in PostgreSQL, then broadcasts them to connected users who joined the same room.
+- End-to-end encryption is not implemented. Shape JSON is stored in PostgreSQL. Product copy does not claim otherwise. See the [encryption design notes](docs/FEATURE_IMPLEMENTATION_PLAN.md#end-to-end-encryption-design-if-retained-as-a-requirement) before making E2EE a product requirement.
+- Email delivery requires working SMTP credentials in the root `.env`. Invitation sending is rate limited; manual link copy remains available if SMTP is down.
+- Shape updates and deletes use revisions to reject stale writes and refresh the local shape. Durable operation IDs and acknowledgements are future work, so an edit interrupted during reconnect may need to be repeated.
+- Realtime socket membership is held in memory for event routing. Database membership remains authoritative, but multi-instance WebSocket scaling needs shared pub/sub.
+- The JWT is currently sent as a WebSocket query parameter. Use TLS (`wss://`) in deployment and account for URL logging.
+- No automated test suite is configured yet.
 
 ## Useful commands
 
 ```bash
-# Build all packages and apps
+pnpm dev
 pnpm build
-
-# Run the configured lint tasks
 pnpm lint
-
-# Run the configured TypeScript checks
 pnpm check-types
-
-# Format TypeScript, TSX, and Markdown files
-pnpm format
 ```
-
-## Current limitations
-
-- Board creation, board listing, invitations, and access management do not have frontend screens.
-- Drawing supports only rectangles and circles; there is no select, move, delete, freehand, text, color, undo/redo, or cursor-presence tool.
-- Active WebSocket room membership is held in memory and is cleared if the realtime service restarts.
-- Shape data is stored in the `Chat.message` field as JSON instead of a dedicated shape model.
-- Board access is not yet enforced at the WebSocket room-membership layer.
-- The WebSocket token is currently passed in the connection URL. Use a secure deployment design before exposing the service publicly.
-- There is no automated test suite configured yet.
-
-## Additional project notes
-
-See [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) for a fuller implementation map, database model, and task-oriented file guide.
