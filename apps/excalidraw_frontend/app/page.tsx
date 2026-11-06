@@ -1,4 +1,4 @@
-import { Pencil, Zap, Users, Download, Share2, Lock, Grid, Palette } from 'lucide-react';
+import { Pencil, Zap, Users, Download, Share2, Lock, Grid, Palette, Github } from 'lucide-react';
 import Link from 'next/link';
 
 function App() {
@@ -14,7 +14,10 @@ function App() {
             <div className="hidden md:flex items-center space-x-8">
               <a href="#features" className="text-gray-600 hover:text-gray-900 transition">Features</a>
               <a href="#about" className="text-gray-600 hover:text-gray-900 transition">About</a>
-              <a href="#" className="text-gray-600 hover:text-gray-900 transition">Docs</a>
+              <a href="https://github.com/riteshyaaa/WhiteSpace" target="_blank" rel="noopener noreferrer" aria-label="WhiteSpace on GitHub" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition">
+                <Github size={18} aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
               <Link href={"/signin"}><button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-medium">
                 Start Drawing
               </button>
@@ -70,9 +73,9 @@ function App() {
                       <div className="w-32 h-32 border-4 border-blue-600 rounded-lg transform -rotate-2 flex items-center justify-center">
                         <span className="text-blue-600 font-bold">Idea</span>
                       </div>
-                      <svg className="w-16 h-16 text-gray-600" viewBox="0 0 100 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M 0 25 Q 25 0, 50 25 T 100 25" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-                        <path d="M 85 15 L 100 25 L 85 35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                      <svg className="w-16 h-16 text-gray-600" viewBox="0 0 110 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 4 25 Q 28 0, 52 25 T 100 25" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+                        <path d="M 84 15 L 100 25 L 84 35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                       <div className="w-32 h-32 border-4 border-green-600 rounded-full transform rotate-3 flex items-center justify-center">
                         <span className="text-green-600 font-bold">Create</span>
