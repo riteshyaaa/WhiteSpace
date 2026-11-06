@@ -1,16 +1,54 @@
 # WhiteSpace
 
-WhiteSpace is a collaborative whiteboard monorepo. Signed-in users can create rooms, invite editors or viewers, and draw together on a shared canvas. The application uses Next.js, Express, WebSockets, Prisma, PostgreSQL, and a shared Zod contract package.
+WhiteSpace is a collaborative whiteboard for sketching diagrams and discussing system designs. It is a pnpm monorepo built with Next.js, Express, WebSockets, Prisma, and PostgreSQL.
 
-The canvas currently supports selection and moving, rectangles, circles, freehand strokes, text, stroke color, deletion, and undo/redo. Shape history is stored in PostgreSQL and realtime operations are broadcast to authorized room members.
+## Features
 
-## Requirements
+- Sign up, sign in, and verify an email address.
+- Create named rooms and browse rooms you belong to.
+- Invite people as editors or viewers, manage room membership, and revoke invitations.
+- Draw rectangles, ellipses, diamonds, straight lines, arrows, freehand strokes, and text.
+- Select and move shapes, multi-select with a marquee or Shift-click, and cycle through overlapping shapes.
+- Choose a stroke color, delete selected shapes, and use undo and redo.
+- Pan the board and zoom with the toolbar, a trackpad or mouse wheel, or a two-finger touch gesture.
+- Persist shapes in PostgreSQL and send room edits and cursor positions to connected members in real time.
 
-- Node.js 20.12 or later
-- pnpm 10
-- PostgreSQL
+## User workflow
 
-Install dependencies:
+1. Create an account and verify its email address.
+2. Sign in. WhiteSpace opens your personal room; use **Rooms** to browse your rooms or create another named room.
+3. In a room, choose a drawing tool and click or drag on the board. Use the selection tool to move shapes or select multiple shapes.
+4. Room owners can open room access settings to invite members, update editor/viewer roles, and remove members. Invitations are single-use, expire after seven days, and are tied to the invitee's email address.
+5. Changes are persisted and broadcast to room members over the WebSocket connection.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser] --> Frontend[Next.js frontend]
+    Frontend -->|HTTP requests with JWT| API[Express HTTP API]
+    Frontend -->|WebSocket connection with JWT| Realtime[WebSocket server]
+    API -->|Prisma| DB[(PostgreSQL)]
+    Realtime -->|Prisma| DB
+    Contracts[Shared Zod schemas and message types] -.-> Frontend
+    Contracts -.-> API
+    Contracts -.-> Realtime
+```
+
+- The frontend handles authentication screens, room dashboards, invitations, and canvas input/rendering.
+- The HTTP API handles accounts, room lookup and creation, memberships, invitations, and shape history reads.
+- The WebSocket server authenticates connections, checks room membership and roles, persists shape operations, and broadcasts updates and cursors.
+- `packages/common` contains the Zod schemas shared by the client and both servers. `packages/db` owns the Prisma schema, migrations, and database client.
+
+## Setup
+
+### Requirements
+
+- Node.js **20.12 or later**
+- pnpm **10.27.0** (managed through Corepack)
+- PostgreSQL running locally or reachable from your machine
+
+Enable Corepack, activate the repository's pnpm version, and install dependencies:
 
 ```bash
 corepack enable
@@ -18,87 +56,144 @@ corepack prepare pnpm@10.27.0 --activate
 pnpm install
 ```
 
-## Configure and run
+### Configure the root environment
 
-Copy the root environment template and set your database credentials and JWT secret:
+Copy `.env.example` to `.env` in the repository root. All workspace packages use this root environment file.
 
-```powershell
-Copy-Item .env.example .env
+```bash
+cp .env.example .env
 ```
 
-All packages read the single root `.env`. The PostgreSQL account in `DATABASE_URL` needs permission to create a database the first time the app runs. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` to send verification and invitation email. Port 587 uses STARTTLS; port 465 uses TLS. `pnpm dev` ensures that database exists, generates the Prisma client, applies migrations, builds the database package, and starts the HTTP API, WebSocket server, and frontend:
+In PowerShell, use `Copy-Item .env.example .env` instead. Update the PostgreSQL username and password, set a strong `JWT_SECRET`, and configure SMTP credentials. URL-encode special characters in PostgreSQL credentials, such as `@` as `%40`.
+
+The PostgreSQL server must be running. On first startup, `pnpm dev` checks for the database named in `DATABASE_URL` and creates it if it is missing. The PostgreSQL role must be allowed to connect to the `postgres` database and have the `CREATEDB` privilege. Prisma then applies the checked-in migrations.
+
+SMTP is used for signup verification and room invitations. Email verification is required before an invited user can accept an invitation. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` to exercise those flows fully. Port `587` uses STARTTLS; port `465` uses implicit TLS.
+
+| Variable | Purpose | Default/example |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection used by Prisma and the backends | `postgresql://USER:PASSWORD@localhost:5432/whitespace?schema=public` |
+| `JWT_SECRET` | Shared signing secret for HTTP and WebSocket authentication | Replace the example with a long, random secret |
+| `FRONTEND_URL` | Allowed browser origin and base URL for email links | `http://localhost:3000` |
+| `NEXT_PUBLIC_BACKEND_URL` | HTTP API base URL used by the frontend | `http://localhost:3001` |
+| `NEXT_PUBLIC_WS_URL` | Realtime WebSocket URL used by the frontend | `ws://localhost:8081` |
+| `PORT` | HTTP API listening port | `3001` |
+| `WS_PORT` | WebSocket server listening port | `8081` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Outgoing email transport and sender | See `.env.example` |
+
+### Start the application
+
+From the repository root, run:
 
 ```bash
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The API listens on port `3001` and WebSockets use port `8081` by default. Set `NEXT_PUBLIC_BACKEND_URL`, `NEXT_PUBLIC_WS_URL`, `FRONTEND_URL`, `PORT`, and `WS_PORT` in the root `.env` to override those values.
+The command ensures the database exists, generates the Prisma client, applies migrations, builds the database package, and starts the HTTP API, WebSocket server, and WhiteSpace frontend. Open [http://localhost:3000](http://localhost:3000). Stop the development processes with **Ctrl+C**.
 
-## Rooms and access
+Default local endpoints:
 
-Sign in to open your personal board. Use **Rooms** in the canvas toolbar to browse rooms you belong to or create a named room. Open **Manage** on a room to view members and, as its owner, create or revoke invitations, change editor/viewer roles, or remove members.
+- Frontend: `http://localhost:3000`
+- HTTP API: `http://localhost:3001`
+- WebSocket server: `ws://localhost:8081`
 
-An invitation is a single-use link that expires after seven days and is bound to the invited email address. When SMTP is configured, WhiteSpace sends the link to that address; owners can still copy it from the room settings page. New accounts receive a verification link that expires after 24 hours. Email verification is required before an invitation can be accepted. If sending fails, the invitation link remains available to copy and signed-in users can request another verification email.
+## Project structure
 
-| Role | Read board | Edit board | Manage access |
+| Path | Responsibility |
+| --- | --- |
+| `apps/excalidraw_frontend` | Next.js user interface, room flows, canvas tools, geometry, and rendering |
+| `apps/http-backend` | Express authentication, room, access-management, invitation, and history endpoints |
+| `apps/ws-backend` | Authenticated room connections, persisted realtime operations, and cursor broadcasts |
+| `apps/web` | Older chat prototype; it is not included in the default `pnpm dev` command |
+| `packages/common` | Shared Zod schemas and HTTP/WebSocket data contracts |
+| `packages/db` | Prisma schema, SQL migrations, database initialization script, and client |
+| `packages/backend-common` | Backend JWT configuration |
+| `packages/typescript-config` | Shared TypeScript configurations |
+| `packages/eslint-config` | Shared ESLint configurations |
+| `packages/ui` | Shared UI package components |
+| `docs/FEATURE_IMPLEMENTATION_PLAN.md` | Feature implementation plan and design notes |
+
+## HTTP API
+
+The default API base URL is `http://localhost:3001`. Protected endpoints accept a JWT in `Authorization: Bearer <token>` (the raw token form is also accepted). Room endpoints enforce membership and role permissions.
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/signup` | Public | Create an account and attempt verification email delivery |
+| `POST` | `/signin` | Public | Sign in and receive a one-day JWT |
+| `POST` | `/verify-email` | Public | Verify an account using its one-time token |
+| `POST` | `/email/verification/resend` | Signed in | Resend an email verification link; rate limited |
+| `POST` | `/room/default` | Signed in | Get or create the user's personal room |
+| `POST` | `/room` | Signed in | Create a named room |
+| `GET` | `/room/:slug` | Room member | Look up a room by slug |
+| `GET` | `/rooms` | Signed in | List the user's rooms |
+| `GET` | `/rooms/:roomId` | Room member | Read room details |
+| `GET` | `/rooms/:roomId/members` | Room member | List room members and the caller's role |
+| `POST` | `/room/:roomId/invitations` | Owner | Create an editor/viewer invitation and attempt email delivery |
+| `GET` | `/room/:roomId/invitations` | Owner | List active invitations |
+| `DELETE` | `/room/:roomId/invitations/:invitationId` | Owner | Revoke an unused invitation |
+| `POST` | `/invitations/accept` | Signed in, verified invitee | Accept an invitation for the signed-in email address |
+| `PATCH` | `/room/:roomId/members/:userId` | Owner | Change a member's role to editor or viewer |
+| `DELETE` | `/room/:roomId/members/:userId` | Owner | Remove a member |
+| `GET` | `/room/:roomId/shapes` | Room member | Load persisted board shapes |
+| `GET` | `/chat/:roomId` | Room member | Read up to 50 legacy chat messages |
+
+Example sign-in request:
+
+```http
+POST /signin
+Content-Type: application/json
+
+{"email":"ada@example.com","password":"your-password"}
+```
+
+## WebSocket protocol
+
+Connect to `ws://localhost:8081?token=<JWT>`, then join an authorized room:
+
+```json
+{"type":"join_room","roomId":12}
+```
+
+Client message types include `join_room`, `leave_room`, `shape_create`, `shape_update`, `shape_delete`, `cursor`, and `chat`. Shape payloads follow `BoardShapeSchema` in `packages/common/src/types.ts`. The server validates the messages and room role, stores shape updates in PostgreSQL, then broadcasts accepted operations to members currently connected to that room.
+
+## Room roles
+
+| Role | View board | Edit shapes and chat | Manage membership and invitations |
 | --- | --- | --- | --- |
 | Owner | Yes | Yes | Yes |
 | Editor | Yes | Yes | No |
 | Viewer | Yes | No | No |
 
-## Monorepo layout
+## Security and current limitations
 
-| Path | Purpose |
+- End-to-end encryption is **not implemented**. Shape data is stored as JSON in PostgreSQL. Do not describe the current application as end-to-end encrypted.
+- Set a strong `JWT_SECRET`. The backend has a development fallback when the variable is missing; do not rely on that fallback outside local development.
+- WebSocket JWTs are currently sent as a query parameter. Deploy behind TLS (`wss://`) and ensure request URLs are not logged with tokens.
+- WebSocket room connection state is held in process memory. Database membership is authoritative, but multi-instance deployments need shared pub/sub for realtime fan-out.
+- Shape updates use versions to reject stale writes. Durable operation IDs and acknowledgements are not implemented, so an interrupted edit may need to be repeated.
+- SMTP must be working to deliver verification and invitation emails. If invitation email delivery fails, owners can still copy the generated invitation link from the room interface.
+- The repository does not yet have an automated test suite configured.
+
+For planned work and encryption design considerations, see [`docs/FEATURE_IMPLEMENTATION_PLAN.md`](docs/FEATURE_IMPLEMENTATION_PLAN.md).
+
+## Development commands
+
+Run these commands from the repository root:
+
+| Command | Description |
 | --- | --- |
-| `apps/excalidraw_frontend` | WhiteSpace UI, rooms, invitations, and canvas tools |
-| `apps/http-backend` | Authentication, room access, membership, invitations, and shape history API |
-| `apps/ws-backend` | Authenticated realtime room operations and cursors |
-| `packages/db` | Prisma schema, migrations, and database client |
-| `packages/common` | Shared validation schemas and realtime message contracts |
-| `packages/backend-common` | Shared backend configuration |
-| `docs/FEATURE_IMPLEMENTATION_PLAN.md` | Implementation status, architecture boundaries, and encryption design notes |
+| `pnpm dev` | Initialize the local database and start the application services |
+| `pnpm build` | Build workspace packages and applications |
+| `pnpm lint` | Run configured workspace lint tasks |
+| `pnpm check-types` | Run TypeScript checks across the workspace |
+| `pnpm format` | Format TypeScript, TSX, and Markdown files with Prettier |
 
-## API overview
+When changing a database model, update `packages/db/prisma/schema.prisma` and add the corresponding migration under `packages/db/prisma/migrations`. Put shared request, shape, and realtime message validation in `packages/common` so the frontend and servers use the same contracts.
 
-Protected endpoints accept an `Authorization` header with a JWT, either as a raw token or `Bearer <token>`.
+## Troubleshooting
 
-| Method and path | Purpose |
-| --- | --- |
-| `POST /signup`, `POST /signin` | Create an account or obtain a JWT |
-| `POST /verify-email` | Verify an email using its one-time token |
-| `POST /email/verification/resend` | Send a new verification email (authenticated; rate limited) |
-| `POST /room/default` | Create or get the signed-in user's personal room |
-| `POST /room` | Create a named room |
-| `GET /rooms` | List rooms for the signed-in user |
-| `GET /rooms/:roomId` | Read room details when a member |
-| `GET /room/:slug` | Look up a room by slug when a member |
-| `GET /rooms/:roomId/members` | List room members |
-| `POST /room/:roomId/invitations` | Create a one-time invitation (owner only) |
-| `POST /invitations/accept` | Accept an invitation as the invited email account |
-| `PATCH /room/:roomId/members/:userId` | Change a member to editor or viewer (owner only) |
-| `DELETE /room/:roomId/members/:userId` | Remove a member (owner only) |
-| `GET /room/:roomId/shapes` | Load persisted board shapes |
-
-The HTTP API also retains `GET /chat/:roomId` for legacy message records. New canvas data uses the `RoomShape` model.
-
-## Realtime messages
-
-Connect to `ws://localhost:8081?token=<JWT>`, then join an authorized room with `{ "type": "join_room", "roomId": 12 }`. Client edits use `shape_create`, `shape_update`, and `shape_delete`; cursor presence uses `cursor`. The server validates messages, checks room membership and role, persists shape changes, and then broadcasts them. `packages/common/src/types.ts` is the protocol source of truth.
-
-## Current boundaries
-
-- End-to-end encryption is not implemented. Shape JSON is stored in PostgreSQL. Product copy does not claim otherwise. See the [encryption design notes](docs/FEATURE_IMPLEMENTATION_PLAN.md#end-to-end-encryption-design-if-retained-as-a-requirement) before making E2EE a product requirement.
-- Email delivery requires working SMTP credentials in the root `.env`. Invitation sending is rate limited; manual link copy remains available if SMTP is down.
-- Shape updates and deletes use revisions to reject stale writes and refresh the local shape. Durable operation IDs and acknowledgements are future work, so an edit interrupted during reconnect may need to be repeated.
-- Realtime socket membership is held in memory for event routing. Database membership remains authoritative, but multi-instance WebSocket scaling needs shared pub/sub.
-- The JWT is currently sent as a WebSocket query parameter. Use TLS (`wss://`) in deployment and account for URL logging.
-- No automated test suite is configured yet.
-
-## Useful commands
-
-```bash
-pnpm dev
-pnpm build
-pnpm lint
-pnpm check-types
-```
+- **Database connection or creation fails:** Start PostgreSQL, check the host, port, username, password, and database name in the root `.env`, and confirm the role can connect to the `postgres` database and has `CREATEDB` permission. URL-encode special characters in the username and password.
+- **Port already in use:** Check whether another process is using `3000`, `3001`, or `8081`, or set unused values with `FRONTEND_URL`, `PORT`, `WS_PORT`, `NEXT_PUBLIC_BACKEND_URL`, and `NEXT_PUBLIC_WS_URL` as appropriate.
+- **Verification or invitation email is missing:** Check the SMTP host, port, username, password, and sender address in the root `.env`, then check spam/quarantine folders. Restart the app after changing environment values.
+- **Environment changes do not take effect:** Confirm `.env` is in the repository root and restart the relevant development process.
