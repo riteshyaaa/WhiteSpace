@@ -1,135 +1,171 @@
-# Turborepo starter
+# WhiteSpace
 
-This Turborepo starter is maintained by the Turborepo core team.
+WhiteSpace is a collaborative online whiteboard built with Next.js, Express, WebSockets, Prisma, and PostgreSQL. Signed-in users can join a board room, draw rectangles and circles on a shared canvas, and see new shapes appear for other connected users in real time.
 
-## Using this example
+> WhiteSpace is currently an early implementation. It uses a custom HTML canvas renderer and does not depend on the Excalidraw library.
 
-Run the following command:
+## Features
 
-```sh
-npx create-turbo@latest
+- Account signup and sign-in with bcrypt password hashing and JWT authentication
+- Persistent board rooms backed by PostgreSQL
+- Realtime shape broadcast through WebSockets
+- Persisted drawing history that reloads with the board
+- Rectangle and circle drawing tools
+- Shared TypeScript, validation, database, linting, and UI packages in a `pnpm` workspace
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client[Next.js whiteboard\napps/excalidraw_frontend]
+  API[Express API\nport 3001]
+  Realtime[WebSocket server\nport 8081]
+  Database[(PostgreSQL)]
+
+  Client -->|signup, signin, history| API
+  Client -->|authenticated drawing events| Realtime
+  API --> Database
+  Realtime --> Database
 ```
 
-## What's inside?
+## Repository structure
 
-This Turborepo includes the following packages/apps:
+| Path | Description |
+| --- | --- |
+| `apps/excalidraw_frontend` | Current user-facing Next.js whiteboard application. |
+| `apps/http-backend` | Express API for authentication, rooms, and persisted message history. |
+| `apps/ws-backend` | WebSocket service for room membership and realtime events. |
+| `apps/web` | Earlier text-chat prototype. It is separate from the main canvas app. |
+| `packages/db` | Prisma schema, migrations, and PostgreSQL client. |
+| `packages/common` | Shared Zod request-validation schemas. |
+| `packages/backend-common` | Shared backend configuration, including `JWT_SECRET`. |
+| `packages/ui` | Small shared React component library. |
 
-### Apps and Packages
+## Prerequisites
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+- Node.js 20.12 or later
+- pnpm 10
+- PostgreSQL
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Install pnpm if needed:
 
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+```bash
+corepack enable
+corepack prepare pnpm@10.27.0 --activate
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+## Local setup
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
+Install workspace dependencies:
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```bash
+pnpm install
 ```
 
-### Develop
+Copy the root environment template once, then edit the database credentials and JWT secret:
 
-To develop all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+```powershell
+Copy-Item .env.example .env
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+The workspace services and Prisma configuration read this root `.env`; no per-app environment files are needed. Keep the same `JWT_SECRET` for both backend services.
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+Make sure PostgreSQL is running and the account in `DATABASE_URL` can create databases (`CREATEDB`). The database name in that URL can be `whitespace` or another name you choose; `pnpm dev` creates it when missing, generates the Prisma client, applies pending migrations, builds the database package, and starts the three WhiteSpace services. Each service loads the same root `.env` automatically:
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```bash
+pnpm dev
 ```
 
-### Remote Caching
+Open the whiteboard at `http://localhost:3000`. The HTTP API listens on port `3001`, and realtime events use port `8081`.
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+The frontend defaults to `http://localhost:3001` for the API and `ws://localhost:8081` for realtime events. Override either when needed:
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+```bash
+NEXT_PUBLIC_BACKEND_URL="https://api.example.com"
+NEXT_PUBLIC_WS_URL="wss://ws.example.com"
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+Both Next.js applications use port `3000` by default. Run `excalidraw_frontend` for the whiteboard and start `apps/web` only after assigning it a different port.
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
+## Using a board
 
+1. Open `http://localhost:3000` and create an account.
+2. Sign in. The browser stores the returned JWT in `localStorage`.
+3. Create a room through the API, then open `/canvas/<roomId>`.
+
+Example room request:
+
+```bash
+curl -X POST http://localhost:3001/room \
+  -H "Authorization: YOUR_JWT" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"product-planning"}'
 ```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+The response contains `roomId`. For example, if it returns `{"roomId": 12}`, open `http://localhost:3000/canvas/12`.
+
+Room creation has no UI yet; it must currently be done through the API. Open the same canvas URL in another signed-in browser session to collaborate.
+
+## HTTP API
+
+The API expects the raw JWT in the `Authorization` header. Do not add a `Bearer` prefix.
+
+| Method and path | Authentication | Description |
+| --- | --- | --- |
+| `POST /signup` | No | Creates a user from `name`, `email`, and `password`. |
+| `POST /signin` | No | Returns a JWT for valid `email` and `password`. |
+| `POST /room` | JWT | Creates a room from `{ "name": "..." }`. |
+| `GET /room/:slug` | JWT | Looks up a room's numeric ID by slug. |
+| `GET /chat/:roomId` | JWT | Returns the latest 50 saved messages for a room. |
+
+Signup accepts at most 20 requests per 15-minute window.
+
+## WebSocket messages
+
+Connect to `ws://localhost:8081?token=YOUR_JWT`, then join a room before drawing:
+
+```json
+{ "type": "join_room", "roomId": "12" }
 ```
 
-## Useful Links
+The client sends drawings using `chat` messages. The `message` field contains a serialized shape:
 
-Learn more about the power of Turborepo:
+```json
+{
+  "type": "chat",
+  "roomId": "12",
+  "message": "{\"shape\":{\"type\":\"rect\",\"x\":20,\"y\":20,\"width\":160,\"height\":100}}"
+}
+```
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+Supported shape types are `rect` and `circle`. The WebSocket server saves messages in PostgreSQL, then broadcasts them to connected users who joined the same room.
+
+## Useful commands
+
+```bash
+# Build all packages and apps
+pnpm build
+
+# Run the configured lint tasks
+pnpm lint
+
+# Run the configured TypeScript checks
+pnpm check-types
+
+# Format TypeScript, TSX, and Markdown files
+pnpm format
+```
+
+## Current limitations
+
+- Board creation, board listing, invitations, and access management do not have frontend screens.
+- Drawing supports only rectangles and circles; there is no select, move, delete, freehand, text, color, undo/redo, or cursor-presence tool.
+- Active WebSocket room membership is held in memory and is cleared if the realtime service restarts.
+- Shape data is stored in the `Chat.message` field as JSON instead of a dedicated shape model.
+- Board access is not yet enforced at the WebSocket room-membership layer.
+- The WebSocket token is currently passed in the connection URL. Use a secure deployment design before exposing the service publicly.
+- There is no automated test suite configured yet.
+
+## Additional project notes
+
+See [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md) for a fuller implementation map, database model, and task-oriented file guide.
