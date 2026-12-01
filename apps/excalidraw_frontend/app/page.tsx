@@ -1,5 +1,15 @@
-import { Pencil, Zap, Users, Download, Share2, Lock, Grid, Palette, Github } from 'lucide-react';
-import Link from 'next/link';
+import {
+  Pencil,
+  Zap,
+  Users,
+  Download,
+  Share2,
+  Lock,
+  Grid,
+  Palette,
+  Github,
+} from "lucide-react";
+import Link from "next/link";
 
 function App() {
   return (
@@ -9,18 +19,37 @@ function App() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
               <Pencil className="w-8 h-8 text-blue-600" />
-              <span className="text-2xl font-bold text-gray-900">WhiteSpace</span>
+              <span className="text-2xl font-bold text-gray-900">
+                WhiteSpace
+              </span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-gray-600 hover:text-gray-900 transition">Features</a>
-              <a href="#about" className="text-gray-600 hover:text-gray-900 transition">About</a>
-              <a href="https://github.com/riteshyaaa/WhiteSpace" target="_blank" rel="noopener noreferrer" aria-label="WhiteSpace on GitHub" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition">
+              <a
+                href="#features"
+                className="text-gray-600 hover:text-gray-900 transition"
+              >
+                Features
+              </a>
+              <a
+                href="#about"
+                className="text-gray-600 hover:text-gray-900 transition"
+              >
+                About
+              </a>
+              <a
+                href="https://github.com/riteshyaaa/WhiteSpace"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhiteSpace on GitHub"
+                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition"
+              >
                 <Github size={18} aria-hidden="true" />
                 <span>GitHub</span>
               </a>
-              <Link href={"/signin"}><button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-medium">
-                Start Drawing
-              </button>
+              <Link href={"/signin"}>
+                <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-medium">
+                  Start Drawing
+                </button>
               </Link>
             </div>
           </div>
@@ -37,8 +66,8 @@ function App() {
                 <span className="text-blue-600">of hand-drawn diagrams</span>
               </h1>
               <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
-                A virtual whiteboard for sketching hand-drawn like diagrams.
-                A shared whiteboard for making and organizing diagrams.
+                A virtual whiteboard for sketching hand-drawn like diagrams. A
+                shared whiteboard for making and organizing diagrams.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <Link href="/signup">
@@ -73,9 +102,40 @@ function App() {
                       <div className="w-32 h-32 border-4 border-blue-600 rounded-lg transform -rotate-2 flex items-center justify-center">
                         <span className="text-blue-600 font-bold">Idea</span>
                       </div>
-                      <svg className="w-16 h-16 text-gray-600" viewBox="0 0 110 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M 4 25 Q 28 0, 52 25 T 100 25" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-                        <path d="M 84 15 L 100 25 L 84 35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+                      <svg
+                        className="w-16 h-16 text-gray-600"
+                        viewBox="0 0 110 50"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <defs>
+                          <marker
+                            id="arrowhead"
+                            markerWidth="14"
+                            markerHeight="14"
+                            refX="12"
+                            refY="7"
+                            orient="auto"
+                            markerUnits="userSpaceOnUse"
+                          >
+                            <path
+                              d="M 1 1 L 13 7 L 1 13"
+                              stroke="currentColor"
+                              strokeWidth="2.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              fill="none"
+                            />
+                          </marker>
+                        </defs>
+
+                        <path
+                          d="M 4 25 Q 28 0 52 25 T 100 25"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          markerEnd="url(#arrowhead)"
+                        />
                       </svg>
                       <div className="w-32 h-32 border-4 border-green-600 rounded-full transform rotate-3 flex items-center justify-center">
                         <span className="text-green-600 font-bold">Create</span>
@@ -89,17 +149,29 @@ function App() {
                   </div>
                 </div>
                 <div className="mt-4 flex items-center justify-center space-x-4">
-                  <button className="p-2 hover:bg-gray-100 rounded" title="Select">
+                  <button
+                    className="p-2 hover:bg-gray-100 rounded"
+                    title="Select"
+                  >
                     <Grid className="w-5 h-5 text-gray-600" />
                   </button>
-                  <button className="p-2 hover:bg-gray-100 rounded" title="Draw">
+                  <button
+                    className="p-2 hover:bg-gray-100 rounded"
+                    title="Draw"
+                  >
                     <Pencil className="w-5 h-5 text-gray-600" />
                   </button>
-                  <button className="p-2 hover:bg-gray-100 rounded" title="Colors">
+                  <button
+                    className="p-2 hover:bg-gray-100 rounded"
+                    title="Colors"
+                  >
                     <Palette className="w-5 h-5 text-gray-600" />
                   </button>
                   <div className="w-px h-6 bg-gray-300"></div>
-                  <button className="p-2 hover:bg-gray-100 rounded" title="Share">
+                  <button
+                    className="p-2 hover:bg-gray-100 rounded"
+                    title="Share"
+                  >
                     <Share2 className="w-5 h-5 text-gray-600" />
                   </button>
                 </div>
@@ -124,9 +196,12 @@ function App() {
                 <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-4">
                   <Zap className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Lightning Fast</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Lightning Fast
+                </h3>
                 <p className="text-gray-600">
-                  Instant load times with no setup required. Start sketching immediately with our optimized canvas.
+                  Instant load times with no setup required. Start sketching
+                  immediately with our optimized canvas.
                 </p>
               </div>
 
@@ -134,9 +209,12 @@ function App() {
                 <div className="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center mb-4">
                   <Users className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Real-time Collaboration</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Real-time Collaboration
+                </h3>
                 <p className="text-gray-600">
-                  Work together seamlessly with live cursors, instant updates, and shared editing.
+                  Work together seamlessly with live cursors, instant updates,
+                  and shared editing.
                 </p>
               </div>
 
@@ -144,9 +222,12 @@ function App() {
                 <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mb-4">
                   <Lock className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Room access controls</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Room access controls
+                </h3>
                 <p className="text-gray-600">
-                  Invite room members as editors or viewers, and manage access from one place.
+                  Invite room members as editors or viewers, and manage access
+                  from one place.
                 </p>
               </div>
 
@@ -154,9 +235,12 @@ function App() {
                 <div className="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center mb-4">
                   <Download className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Export Anywhere</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Export Anywhere
+                </h3>
                 <p className="text-gray-600">
-                  Export to PNG, SVG, or clipboard. Integrate with your favorite tools and workflows.
+                  Export to PNG, SVG, or clipboard. Integrate with your favorite
+                  tools and workflows.
                 </p>
               </div>
 
@@ -164,9 +248,12 @@ function App() {
                 <div className="w-12 h-12 bg-cyan-600 rounded-lg flex items-center justify-center mb-4">
                   <Share2 className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Easy Sharing</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Easy Sharing
+                </h3>
                 <p className="text-gray-600">
-                  Share your work with a simple link. Set permissions and control access easily.
+                  Share your work with a simple link. Set permissions and
+                  control access easily.
                 </p>
               </div>
 
@@ -174,16 +261,22 @@ function App() {
                 <div className="w-12 h-12 bg-pink-600 rounded-lg flex items-center justify-center mb-4">
                   <Palette className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Customizable</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  Customizable
+                </h3>
                 <p className="text-gray-600">
-                  Choose from multiple themes, fonts, and styles to match your personal preference.
+                  Choose from multiple themes, fonts, and styles to match your
+                  personal preference.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        <section id="about" className="py-20 bg-gradient-to-br from-gray-50 to-white">
+        <section
+          id="about"
+          className="py-20 bg-gradient-to-br from-gray-50 to-white"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div>
@@ -191,36 +284,44 @@ function App() {
                   Built for designers, developers, and thinkers
                 </h2>
                 <p className="text-lg text-gray-600 mb-6">
-                  WhiteSpace is an open source virtual whiteboard that lets you easily sketch diagrams
-                  with a hand-drawn feel. Perfect for wireframes, flowcharts, system designs, and brainstorming.
+                  WhiteSpace is an open source virtual whiteboard that lets you
+                  easily sketch diagrams with a hand-drawn feel. Perfect for
+                  wireframes, flowcharts, system designs, and brainstorming.
                 </p>
                 <p className="text-lg text-gray-600 mb-8">
-                  Used by teams at leading companies worldwide to visualize ideas, collaborate remotely,
-                  and bring concepts to life.
+                  Used by teams at leading companies worldwide to visualize
+                  ideas, collaborate remotely, and bring concepts to life.
                 </p>
-              
+
                 <Link href="/signup">
                   <button className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition font-medium">
                     Get Started Free
                   </button>
                 </Link>
-               
               </div>
               <div className="grid grid-cols-2 gap-6">
                 <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                  <div className="text-4xl font-bold text-blue-600 mb-2">10M+</div>
+                  <div className="text-4xl font-bold text-blue-600 mb-2">
+                    10M+
+                  </div>
                   <div className="text-gray-600">Monthly Users</div>
                 </div>
                 <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                  <div className="text-4xl font-bold text-green-600 mb-2">50M+</div>
+                  <div className="text-4xl font-bold text-green-600 mb-2">
+                    50M+
+                  </div>
                   <div className="text-gray-600">Diagrams Created</div>
                 </div>
                 <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                  <div className="text-4xl font-bold text-orange-600 mb-2">100%</div>
+                  <div className="text-4xl font-bold text-orange-600 mb-2">
+                    100%
+                  </div>
                   <div className="text-gray-600">Open Source</div>
                 </div>
                 <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                  <div className="text-4xl font-bold text-purple-600 mb-2">45K+</div>
+                  <div className="text-4xl font-bold text-purple-600 mb-2">
+                    45K+
+                  </div>
                   <div className="text-gray-600">GitHub Stars</div>
                 </div>
               </div>
@@ -260,28 +361,76 @@ function App() {
             <div>
               <h4 className="font-bold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition">Features</a></li>
-                <li><a href="#" className="hover:text-white transition">Pricing</a></li>
-                <li><a href="#" className="hover:text-white transition">Integrations</a></li>
-                <li><a href="#" className="hover:text-white transition">Changelog</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Features
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Pricing
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Integrations
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Changelog
+                  </a>
+                </li>
               </ul>
             </div>
             <div>
               <h4 className="font-bold text-white mb-4">Resources</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition">Documentation</a></li>
-                <li><a href="#" className="hover:text-white transition">Tutorials</a></li>
-                <li><a href="#" className="hover:text-white transition">Community</a></li>
-                <li><a href="#" className="hover:text-white transition">GitHub</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Documentation
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Tutorials
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Community
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    GitHub
+                  </a>
+                </li>
               </ul>
             </div>
             <div>
               <h4 className="font-bold text-white mb-4">Company</h4>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition">About</a></li>
-                <li><a href="#" className="hover:text-white transition">Blog</a></li>
-                <li><a href="#" className="hover:text-white transition">Careers</a></li>
-                <li><a href="#" className="hover:text-white transition">Contact</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    About
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Blog
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Careers
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition">
+                    Contact
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
