@@ -1,1 +1,1 @@
-{"root":["./src/index.ts","./src/middleware.ts"],"version":"5.9.2"}
+{"root":["./src/app.ts","./src/index.ts","./src/auth/auth.middleware.ts","./src/auth/auth.routes.ts","./src/auth/email-verification.service.ts","./src/auth/signup-limiter.ts","./src/auth/verification-limiter.ts","./src/email/email.service.ts","./src/email/invitation-limiter.ts","./src/rooms/chat.routes.ts","./src/rooms/membership.routes.ts","./src/rooms/room-access.middleware.ts","./src/rooms/room.routes.ts","./src/rooms/room.service.ts","./src/rooms/shape.routes.ts"],"version":"5.9.2"}
