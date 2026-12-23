@@ -25,7 +25,7 @@ export function requireAuth(
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as JwtPayload;
     if (typeof decoded.userId !== "string") {
       return res.status(401).json({ message: "Invalid authentication token" });
     }
