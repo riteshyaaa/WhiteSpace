@@ -10,6 +10,12 @@ import { shapeRouter } from "./rooms/shape.routes";
 export const app: Express = express();
 
 const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:3000";
+app.disable("x-powered-by");
+// Use the client address forwarded by Render for per-IP rate limits.
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
 app.use(cors({ origin: allowedOrigin, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(authRouter);

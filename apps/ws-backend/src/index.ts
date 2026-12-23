@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { ClientRealtimeMessageSchema, type BoardShape, type RoomRole } from "@repo/common/type";
 import { prisma } from "@repo/db";
 import { WebSocket, WebSocketServer } from "ws";
@@ -14,12 +15,22 @@ interface ConnectedUser {
   lastCursorAt: number;
 }
 
-const port = Number(process.env.WS_PORT) || 8081;
-const server = new WebSocketServer({ port, maxPayload: 1_000_000 });
+// Local development shares the API's .env, including its optional PORT.
+const hostPort = process.env.NODE_ENV === "production" ? process.env.PORT : undefined;
+const port = Number(hostPort) || Number(process.env.WS_PORT) || 8081;
+const httpServer = createServer((req, res) => {
+  if (req.url === "/health" && (req.method === "GET" || req.method === "HEAD")) {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ status: "ok" }));
+    return;
+  }
+  res.writeHead(404).end();
+});
+const server = new WebSocketServer({ server: httpServer, maxPayload: 1_000_000 });
 const frontendOrigin = new URL(process.env.FRONTEND_URL || "http://localhost:3000").origin;
 const connectedUsers = new Set<ConnectedUser>();
 
-server.on("listening", () => {
+httpServer.listen(port, "0.0.0.0", () => {
   console.log(`WebSocket server listening on port ${port}`);
 });
 
