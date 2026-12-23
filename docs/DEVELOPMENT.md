@@ -109,7 +109,6 @@ Default local endpoints:
 | `apps/excalidraw_frontend` | Next.js user interface, room flows, canvas tools, geometry, and rendering |
 | `apps/http-backend` | Express authentication, room, access-management, invitation, and history endpoints |
 | `apps/ws-backend` | Authenticated room connections, persisted realtime operations, and cursor broadcasts |
-| `apps/web` | Older chat prototype; it is not included in the default `pnpm dev` command |
 | `packages/common` | Shared Zod schemas and HTTP/WebSocket data contracts |
 | `packages/db` | Prisma schema, SQL migrations, database initialization script, and client |
 | `packages/backend-common` | Backend JWT configuration |

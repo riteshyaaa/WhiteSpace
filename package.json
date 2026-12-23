@@ -13,7 +13,6 @@
     "check-types": "turbo run check-types",
     "clean": "pnpm -r exec rm -rf dist .next .turbo node_modules/.cache",
     "clean:db": "rm -rf packages/db/dist",
-    "clean:web": "rm -rf apps/web/.next",
     "clean:backend": "rm -rf packages/backend/dist",
     "build:clean": "pnpm clean && pnpm build",
     "dev:clean": "pnpm clean && pnpm dev",
