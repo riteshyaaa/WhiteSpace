@@ -5,7 +5,7 @@
 This document records the implementation order and the contracts shared across the API, WebSocket server, database, and frontend.
 
 1. **Room membership, roles, and API authorization — implemented.** `OWNER`, `EDITOR`, and `VIEWER` membership is stored in `RoomMember`. Existing room owners are backfilled by migration. HTTP and WebSocket access checks use membership records.
-2. **Room dashboard, room creation, and invitations — implemented.** Signed-in members can browse rooms, create named rooms, inspect members, and manage invitations. Invite links are single-use, expire after seven days, are sent by SMTP when configured, and are bound to a verified invited email address.
+2. **Room dashboard, room creation, and invitations — implemented.** Signed-in members can browse rooms, create named rooms, inspect members, and manage invitations. Invite links are single-use, expire after seven days, are sent by Resend when configured, and are bound to the invited email address.
 3. **Shared shape model and persistence — implemented.** Shared Zod schemas define the room shape contract. Shapes are persisted as validated JSON records in `RoomShape`; existing rectangle and circle messages are migrated when possible.
 4. **Canvas editing tools — implemented in the first usable pass.** The canvas supports selecting and moving shapes, rectangles, circles, freehand strokes, text, stroke color, deletion, and local undo/redo commands that are sent to the server.
 5. **Realtime operations and cursors — implemented in the first usable pass.** Shape create/update/delete operations are serialized per connection, authorized, persisted, and broadcast to authorized room members. Cursor updates are ephemeral and rate limited.
@@ -41,7 +41,7 @@ Each shape update or delete includes its expected revision. The database only ap
 
 ## Invitation behavior and limit
 
-The API stores only a SHA-256 hash of each random invitation token. The raw token is returned once to the owner to form a copyable URL and sent by SMTP when configured. A token can be claimed once, before expiry, by a signed-in account whose verified email matches the invitation. Verification tokens are also hashed, expire after 24 hours, and are consumed once. SMTP delivery is rate limited for invitation and verification emails. Invite links remain copyable if mail delivery fails.
+The API stores only a SHA-256 hash of each random invitation token. The raw token is returned once to the owner to form a copyable URL and sent by Resend when configured. A token can be claimed once, before expiry, by a signed-in account whose email matches the invitation. Invitation email delivery is rate limited. Invite links remain copyable if mail delivery fails.
 
 ## End-to-end encryption design, if retained as a requirement
 

@@ -4,10 +4,11 @@ WhiteSpace is a collaborative whiteboard for sketching diagrams and discussing s
 
 ## Features
 
-- Sign up, sign in, and verify an email address.
+- Sign up with an email and password and start drawing immediately.
 - Create named rooms and browse rooms you belong to.
 - Invite people as editors or viewers, manage room membership, and revoke invitations.
-- Draw rectangles, ellipses, diamonds, straight lines, arrows, freehand strokes, and text.
+- Draw rectangles, ellipses, diamonds, database cylinders, straight lines, arrows, freehand strokes, and text.
+- With Select, drag a corner to resize a shape or text, or drag a connector endpoint. Press Escape to cancel.
 - Select and move shapes, multi-select with a marquee or Shift-click, and cycle through overlapping shapes.
 - Choose a stroke color, delete selected shapes, and use undo and redo.
 - Pan the board and zoom with the toolbar, a trackpad or mouse wheel, or a two-finger touch gesture.
@@ -15,8 +16,8 @@ WhiteSpace is a collaborative whiteboard for sketching diagrams and discussing s
 
 ## User workflow
 
-1. Create an account and verify its email address.
-2. Sign in. WhiteSpace opens your personal room; use **Rooms** to browse your rooms or create another named room.
+1. Create an account or sign in.
+2. From Rooms, click WhiteSpace to open your personal board or Back to board to return to the previous canvas. By default, WhiteSpace opens your personal room; use **Rooms** to browse your rooms or create another named room.
 3. In a room, choose a drawing tool and click or drag on the board. Use the selection tool to move shapes or select multiple shapes.
 4. Room owners can open room access settings to invite members, update editor/viewer roles, and remove members. Invitations are single-use, expire after seven days, and are tied to the invitee's email address.
 5. Changes are persisted and broadcast to room members over the WebSocket connection.
@@ -64,11 +65,13 @@ Copy `.env.example` to `.env` in the repository root. All workspace packages use
 cp .env.example .env
 ```
 
-In PowerShell, use `Copy-Item .env.example .env` instead. Update the PostgreSQL username and password, set a strong `JWT_SECRET`, and configure SMTP credentials. URL-encode special characters in PostgreSQL credentials, such as `@` as `%40`.
+In PowerShell, use `Copy-Item .env.example .env` instead. Update the PostgreSQL username and password and set a strong `JWT_SECRET`. URL-encode special characters in PostgreSQL credentials, such as `@` as `%40`.
 
 The PostgreSQL server must be running. On first startup, `pnpm dev` checks for the database named in `DATABASE_URL` and creates it if it is missing. The PostgreSQL role must be allowed to connect to the `postgres` database and have the `CREATEDB` privilege. Prisma then applies the checked-in migrations.
 
-SMTP is used for signup verification and room invitations. Email verification is required before an invited user can accept an invitation. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` to exercise those flows fully. Port `587` uses STARTTLS; port `465` uses implicit TLS.
+Signup requires a unique, valid email format. WhiteSpace skips mailbox verification. Keep invitation links private because anyone with a link can register the invited address if it is unused.
+
+Resend is optional for room invitations. Set `RESEND_API_KEY` to a sending-only Resend key and `RESEND_FROM_EMAIL` to an address on a verified domain. Resend's `onboarding@resend.dev` sender is suitable for initial testing to your own address, but not production.
 
 | Variable | Purpose | Default/example |
 | --- | --- | --- |
@@ -79,7 +82,8 @@ SMTP is used for signup verification and room invitations. Email verification is
 | `NEXT_PUBLIC_WS_URL` | Realtime WebSocket URL used by the frontend | `ws://localhost:8081` |
 | `PORT` | HTTP API listening port | `3001` |
 | `WS_PORT` | WebSocket server listening port | `8081` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Outgoing email transport and sender | See `.env.example` |
+| `RESEND_API_KEY` | Private server-side Resend sending key | `re_xxxxxxxxx` |
+| `RESEND_FROM_EMAIL` | Sender for invitation emails | `WhiteSpace <onboarding@resend.dev>` for testing; use a verified domain in production |
 
 ### Start the application
 
@@ -119,10 +123,8 @@ The default API base URL is `http://localhost:3001`. Protected endpoints accept 
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| `POST` | `/signup` | Public | Create an account and attempt verification email delivery |
+| `POST` | `/signup` | Public | Create an account and receive a user ID and one-day JWT |
 | `POST` | `/signin` | Public | Sign in and receive a one-day JWT |
-| `POST` | `/verify-email` | Public | Verify an account using its one-time token |
-| `POST` | `/email/verification/resend` | Signed in | Resend an email verification link; rate limited |
 | `POST` | `/room/default` | Signed in | Get or create the user's personal room |
 | `POST` | `/room` | Signed in | Create a named room |
 | `GET` | `/room/:slug` | Room member | Look up a room by slug |
@@ -132,7 +134,7 @@ The default API base URL is `http://localhost:3001`. Protected endpoints accept 
 | `POST` | `/room/:roomId/invitations` | Owner | Create an editor/viewer invitation and attempt email delivery |
 | `GET` | `/room/:roomId/invitations` | Owner | List active invitations |
 | `DELETE` | `/room/:roomId/invitations/:invitationId` | Owner | Revoke an unused invitation |
-| `POST` | `/invitations/accept` | Signed in, verified invitee | Accept an invitation for the signed-in email address |
+| `POST` | `/invitations/accept` | Signed in, matching email | Accept an invitation for the signed-in email address |
 | `PATCH` | `/room/:roomId/members/:userId` | Owner | Change a member's role to editor or viewer |
 | `DELETE` | `/room/:roomId/members/:userId` | Owner | Remove a member |
 | `GET` | `/room/:roomId/shapes` | Room member | Load persisted board shapes |
@@ -149,7 +151,7 @@ Content-Type: application/json
 
 ## WebSocket protocol
 
-Connect to `ws://localhost:8081?token=<JWT>`, then join an authorized room:
+Connect to `ws://localhost:8081` and send the raw JWT as the first text frame within five seconds. Then join an authorized room:
 
 ```json
 {"type":"join_room","roomId":12}
@@ -168,11 +170,11 @@ Client message types include `join_room`, `leave_room`, `shape_create`, `shape_u
 ## Security and current limitations
 
 - End-to-end encryption is **not implemented**. Shape data is stored as JSON in PostgreSQL. Do not describe the current application as end-to-end encrypted.
-- Set a strong `JWT_SECRET`. The backend has a development fallback when the variable is missing; do not rely on that fallback outside local development.
-- WebSocket JWTs are currently sent as a query parameter. Deploy behind TLS (`wss://`) and ensure request URLs are not logged with tokens.
+- Both servers require a random `JWT_SECRET` of at least 32 characters. Generate one with `node -p "require('node:crypto').randomBytes(48).toString('hex')"`. Rotating it invalidates existing sessions.
+- Use HTTPS and WSS in production. Set `FRONTEND_URL` to the browser origin. WebSocket sessions close at token expiry.
 - WebSocket room connection state is held in process memory. Database membership is authoritative, but multi-instance deployments need shared pub/sub for realtime fan-out.
 - Shape updates use versions to reject stale writes. Durable operation IDs and acknowledgements are not implemented, so an interrupted edit may need to be repeated.
-- SMTP must be working to deliver verification and invitation emails. If invitation email delivery fails, owners can still copy the generated invitation link from the room interface.
+- Resend must be configured with a valid API key and sender to deliver invitation emails. If invitation email delivery fails, owners can still copy the generated invitation link from the room interface.
 - The repository does not yet have an automated test suite configured.
 
 For planned work and encryption design considerations, see [`docs/FEATURE_IMPLEMENTATION_PLAN.md`](docs/FEATURE_IMPLEMENTATION_PLAN.md).
@@ -195,5 +197,5 @@ When changing a database model, update `packages/db/prisma/schema.prisma` and ad
 
 - **Database connection or creation fails:** Start PostgreSQL, check the host, port, username, password, and database name in the root `.env`, and confirm the role can connect to the `postgres` database and has `CREATEDB` permission. URL-encode special characters in the username and password.
 - **Port already in use:** Check whether another process is using `3000`, `3001`, or `8081`, or set unused values with `FRONTEND_URL`, `PORT`, `WS_PORT`, `NEXT_PUBLIC_BACKEND_URL`, and `NEXT_PUBLIC_WS_URL` as appropriate.
-- **Verification or invitation email is missing:** Check the SMTP host, port, username, password, and sender address in the root `.env`, then check spam/quarantine folders. Restart the app after changing environment values.
+- **Invitation email is missing:** Check `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in the root `.env`. Production senders must use a verified domain; the Resend test sender can only send to your own address. Check Resend's email activity and spam/quarantine folders, then restart the app after changing environment values.
 - **Environment changes do not take effect:** Confirm `.env` is in the repository root and restart the relevant development process.
