@@ -461,8 +461,8 @@ export default async function InitializeCanvas(
     } else {
       const width = Math.abs(end.x - start.x);
       const height = Math.abs(end.y - start.y);
-      if (width >= 2 && height >= 2 && tool === "rect") {
-        shape = { id: crypto.randomUUID(), version: 1, type: "rect", x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width, height, style };
+      if (width >= 2 && height >= 2 && (tool === "rect" || tool === "database")) {
+        shape = { id: crypto.randomUUID(), version: 1, type: "rect", variant: tool === "database" ? "database" : undefined, x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width, height, style };
       } else if (width >= 2 && height >= 2 && tool === "diamond") {
         shape = { id: crypto.randomUUID(), version: 1, type: "diamond", x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width, height, style };
       } else if (width >= 2 && height >= 2 && tool === "circle") {

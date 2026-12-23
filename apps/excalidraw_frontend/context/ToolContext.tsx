@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-export type Tool = "select" | "rect" | "circle" | "diamond" | "line" | "arrow" | "freehand" | "text";
+export type Tool = "select" | "rect" | "circle" | "database" | "diamond" | "line" | "arrow" | "freehand" | "text";
 
 type ToolContextType = {
   selectedTool: Tool;                         // UI

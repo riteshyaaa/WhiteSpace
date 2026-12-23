@@ -40,7 +40,7 @@ const ShapeBaseSchema = z.object({
 
 export const BoardShapeSchema = z.discriminatedUnion("type", [
     ShapeBaseSchema.extend({
-        type: z.literal("rect"), x: CoordinateSchema, y: CoordinateSchema,
+        type: z.literal("rect"), variant: z.literal("database").optional(), x: CoordinateSchema, y: CoordinateSchema,
         width: z.number().finite().min(0).max(100_000), height: z.number().finite().min(0).max(100_000),
     }),
     ShapeBaseSchema.extend({

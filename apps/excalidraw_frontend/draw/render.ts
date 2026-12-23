@@ -75,6 +75,8 @@ export function drawPreview(
     for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.lineTo(x, y);
     ctx.stroke();
+  } else if (tool === "database" && points[0]) {
+    drawDatabase(ctx, Math.min(points[0].x, x), Math.min(points[0].y, y), Math.abs(x - points[0].x), Math.abs(y - points[0].y));
   } else if (tool === "rect" && points[0]) {
     ctx.strokeRect(Math.min(points[0].x, x), Math.min(points[0].y, y), Math.abs(x - points[0].x), Math.abs(y - points[0].y));
   } else if (tool === "circle" && points[0]) {
@@ -87,6 +89,22 @@ export function drawPreview(
     ctx.stroke();
   } else if ((tool === "line" || tool === "arrow") && points[0]) {
     drawConnector(ctx, points[0].x, points[0].y, x, y, tool === "arrow");
+  }
+}
+
+function drawDatabase(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill = false) {
+  const rx = w / 2;
+  const ry = Math.min(h / 6, w / 5);
+  ctx.beginPath();
+  ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, 2 * Math.PI);
+  ctx.ellipse(x + rx, y + h - ry, rx, ry, 0, 0, Math.PI);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  ctx.stroke();
+  for (const center of [y + ry, y + h / 2]) {
+    ctx.beginPath();
+    ctx.ellipse(x + rx, center, rx, ry, 0, 0, Math.PI);
+    ctx.stroke();
   }
 }
 
@@ -123,7 +141,9 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: BoardShape) {
   ctx.lineWidth = shape.style.strokeWidth;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  if (shape.type === "rect") {
+  if (shape.type === "rect" && shape.variant === "database") {
+    drawDatabase(ctx, shape.x, shape.y, shape.width, shape.height, !!shape.style.fill);
+  } else if (shape.type === "rect") {
     if (shape.style.fill) ctx.fillRect(shape.x, shape.y, shape.width, shape.height);
     ctx.strokeRect(shape.x, shape.y, shape.width, shape.height);
   } else if (shape.type === "ellipse") {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Circle, Diamond, Minus, MousePointer2, Pencil, Plus, Redo2, RectangleHorizontalIcon, Trash2, Type, Undo2 } from "lucide-react";
+import { ArrowRight, Circle, Database, Diamond, Minus, MousePointer2, Pencil, Plus, Redo2, RectangleHorizontalIcon, Trash2, Type, Undo2 } from "lucide-react";
 import Link from "next/link";
 import type { RoomRole } from "@repo/common/type";
 import InitializeCanvas from "@/draw";
@@ -100,6 +100,7 @@ export default function Canvas({
             disabled={!canEdit}
           />
           <IconButton icon={<Diamond size={19} />} label="Diamond tool" activated={selectedTool === "diamond"} onClick={() => setSelectedTool("diamond")} disabled={!canEdit} />
+          <IconButton icon={<Database size={19} />} label="Database tool" activated={selectedTool === "database"} onClick={() => setSelectedTool("database")} disabled={!canEdit} />
           <IconButton icon={<Minus size={19} />} label="Straight line tool" activated={selectedTool === "line"} onClick={() => setSelectedTool("line")} disabled={!canEdit} />
           <IconButton icon={<ArrowRight size={19} />} label="Arrow tool" activated={selectedTool === "arrow"} onClick={() => setSelectedTool("arrow")} disabled={!canEdit} />
           <IconButton icon={<Pencil size={19} />} label="Freehand tool" activated={selectedTool === "freehand"} onClick={() => setSelectedTool("freehand")} disabled={!canEdit} />
