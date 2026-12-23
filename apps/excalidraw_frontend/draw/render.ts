@@ -1,3 +1,4 @@
+import { handles } from "./resize";
 import type { BoardShape } from "@repo/common/type";
 import type { Tool } from "@/context/ToolContext";
 import { shapeBounds } from "./geometry";
@@ -12,6 +13,7 @@ export function drawScene(
   selectedIds: ReadonlySet<string>,
   cursors: RemoteCursor[],
   camera: Camera,
+  showHandles: boolean,
 ) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
@@ -28,6 +30,22 @@ export function drawScene(
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.strokeRect(bounds.x - 5, bounds.y - 5, bounds.width + 10, bounds.height + 10);
+      ctx.restore();
+    }
+  }
+  if (showHandles && selectedIds.size === 1) {
+    const selected = shapes.find(shape => selectedIds.has(shape.id));
+    if (selected) {
+      ctx.save();
+      ctx.lineWidth = 1.5 / camera.zoom;
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "#4578ee";
+      for (const handle of handles(selected, ctx)) {
+        ctx.beginPath();
+        ctx.arc(handle.x, handle.y, 5 / camera.zoom, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }

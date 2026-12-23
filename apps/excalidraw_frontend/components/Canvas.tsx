@@ -22,6 +22,10 @@ export default function Canvas({
   const [canvasError, setCanvasError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const { selectedTool, setSelectedTool, selectedToolRef, selectedColor, setSelectedColor, selectedColorRef } = useTool();
+  useEffect(() => {
+    canvasRef.current?.dispatchEvent(new Event("toolchange"));
+  }, [selectedTool]);
+
   const canEdit = role === "OWNER" || role === "EDITOR";
 
   useEffect(() => {
@@ -84,7 +88,7 @@ export default function Canvas({
 
       <div className="fixed left-1/2 top-3 z-10 w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 rounded-2xl border border-neutral-300/80 bg-neutral-200/95 p-1.5 shadow-lg backdrop-blur">
         <div className="flex flex-wrap items-center gap-0.5">
-          <IconButton icon={<MousePointer2 size={19} />} label="Select and move" activated={selectedTool === "select"} onClick={() => setSelectedTool("select")} disabled={!canEdit} />
+          <IconButton icon={<MousePointer2 size={19} />} label="Select, move and resize" activated={selectedTool === "select"} onClick={() => setSelectedTool("select")} disabled={!canEdit} />
           <IconButton
             icon={<RectangleHorizontalIcon size={20} />}
             label="Rectangle tool"

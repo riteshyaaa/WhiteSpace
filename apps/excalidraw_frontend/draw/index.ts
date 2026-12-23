@@ -1,3 +1,4 @@
+import { beginResize, handles } from "./resize";
 ﻿import { BoardShapeSchema, type BoardShape } from "@repo/common/type";
 import { getToken } from "@/lib/auth";
 import type { MutableRefObject } from "react";
@@ -24,6 +25,21 @@ export default async function InitializeCanvas(
   const undoStack: HistoryEntry[] = [];
   const redoStack: HistoryEntry[] = [];
   const selectedIds = new Set<string>();
+  let resizing: ReturnType<typeof beginResize> | null = null;
+  let resizePreview: BoardShape | null = null;
+  const findHandle = (point: { x: number; y: number }, touch: boolean) => {
+    if (!canEdit || selectedIds.size !== 1) return;
+    const shape = shapes.get([...selectedIds][0]);
+    if (!shape) return;
+    const distance = (p: { x: number; y: number }) => Math.hypot(p.x - point.x, p.y - point.y);
+    const handle = handles(shape, ctx).sort((a, b) => distance(a) - distance(b))[0];
+    if (handle && distance(handle) * camera.zoom <= (touch ? 14 : 8)) return { shape, handle };
+  };
+  const cancelResize = () => {
+    resizing = null;
+    resizePreview = null;
+    canvas.style.cursor = "";
+  };
   let moving: { before: BoardShape[]; x: number; y: number } | null = null;
   let selecting: { x: number; y: number; initialIds: string[] } | null = null;
   let lastHit: { x: number; y: number; ids: string[]; index: number } | null = null;
@@ -65,7 +81,12 @@ export default async function InitializeCanvas(
   };
 
   const redraw = (preview?: { tool: Tool; x: number; y: number }, selectionRect?: { x: number; y: number; width: number; height: number }) => {
-    drawScene(canvas, ctx, [...shapes.values()], selectedIds, [...cursors.values()], camera);
+    const scene = [...shapes.values()];
+    if (resizePreview) {
+      const index = scene.findIndex(shape => shape.id === resizePreview?.id);
+      if (index >= 0) scene[index] = resizePreview;
+    }
+    drawScene(canvas, ctx, scene, selectedIds, [...cursors.values()], camera, canEdit && selectedToolRef.current === "select");
     if (selectionRect) {
       ctx.save();
       ctx.translate(camera.x, camera.y);
@@ -86,6 +107,7 @@ export default async function InitializeCanvas(
   };
 
   const setShape = (shape: BoardShape) => {
+    if (resizing?.shape.id === shape.id && shape.version !== resizing.shape.version) cancelResize();
     shapes.set(shape.id, shape);
     redraw();
   };
@@ -232,6 +254,7 @@ export default async function InitializeCanvas(
         const parsed = BoardShapeSchema.safeParse(message.shape);
         if (parsed.success) setShape(parsed.data);
       } else if (message.type === "shape_deleted" && typeof message.shapeId === "string") {
+        if (resizing?.shape.id === message.shapeId) cancelResize();
         shapes.delete(message.shapeId);
         selectedIds.delete(message.shapeId);
         redraw();
@@ -287,6 +310,7 @@ export default async function InitializeCanvas(
         points = [];
         moving = null;
         selecting = null;
+        cancelResize();
         gestureActive = true;
         gesture = { distance: distance(touches[0], touches[1]), center: midpoint(touches[0], touches[1]) };
         canvas.setPointerCapture(event.pointerId);
@@ -307,6 +331,12 @@ export default async function InitializeCanvas(
     // newly focused textarea receives normal pointer and keyboard input.
     if (tool !== "text") canvas.setPointerCapture(event.pointerId);
     if (tool === "select") {
+      const hit = !event.shiftKey && findHandle(cursor, event.pointerType === "touch");
+      if (hit) {
+        resizing = beginResize(hit.shape, ctx, hit.handle, cursor);
+        canvas.style.cursor = hit.handle.cursor;
+        return;
+      }
       const hits = hitTestAll([...shapes.values()], cursor.x, cursor.y, ctx);
       if (hits.length > 0) {
         const sameStack = lastHit
@@ -381,6 +411,13 @@ export default async function InitializeCanvas(
       cursorSentAt = Date.now();
       send({ type: "cursor", roomId: Number(roomId), x: cursor.x, y: cursor.y });
     }
+    if (resizing) {
+      resizePreview = resizing.preview(cursor);
+      redraw();
+      return;
+    }
+    canvas.style.cursor = selectedToolRef.current === "select" && !moving && !selecting
+      ? findHandle(cursor, event.pointerType === "touch")?.handle.cursor ?? "" : "";
     if (moving && selectedIds.size > 0) {
       for (const before of moving.before) {
         const moved = translateShape(before, cursor.x - moving.x, cursor.y - moving.y);
@@ -409,6 +446,21 @@ export default async function InitializeCanvas(
     }
     if (panning) {
       panning = null;
+      return;
+    }
+    if (resizing) {
+      const before = resizing.shape;
+      const result = BoardShapeSchema.safeParse(resizing.preview(point(event)));
+      cancelResize();
+      if (result.success && socket.readyState === WebSocket.OPEN && shapes.get(before.id)?.version === before.version
+        && JSON.stringify(result.data) !== JSON.stringify(before)) {
+        const after = result.data;
+        shapes.set(after.id, after);
+        undoStack.push({ before: [before], after: [after] });
+        redoStack.length = 0;
+        send({ type: "shape_update", roomId: Number(roomId), shape: after });
+      }
+      redraw();
       return;
     }
     if (selecting) {
@@ -479,6 +531,7 @@ export default async function InitializeCanvas(
   const handlePointerCancel = (event: PointerEvent) => {
     pointers.delete(event.pointerId);
     if (pointers.size === 0) {
+      cancelResize();
       gesture = null;
       gestureActive = false;
       panning = null;
@@ -511,6 +564,13 @@ export default async function InitializeCanvas(
     redraw();
   };
   const handleKeyDown = (event: KeyboardEvent) => {
+    if (resizing) {
+      if (event.key === "Escape") {
+        cancelResize();
+        redraw();
+      }
+      return;
+    }
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
@@ -523,10 +583,15 @@ export default async function InitializeCanvas(
       deleteSelected();
     }
   };
+  const handleToolChange = () => {
+    cancelResize();
+    redraw();
+  };
   const handleUndo = () => undo();
   const handleRedo = () => redo();
   const handleDelete = () => deleteSelected();
 
+  canvas.addEventListener("toolchange", handleToolChange);
   canvas.addEventListener("pointerdown", handlePointerDown);
   canvas.addEventListener("pointermove", handlePointerMove);
   canvas.addEventListener("pointerup", handlePointerUp);
@@ -556,6 +621,7 @@ export default async function InitializeCanvas(
     disposed = true;
     finishTextEditor(true);
     socket.removeEventListener("message", handleSocketMessage);
+    canvas.removeEventListener("toolchange", handleToolChange);
     canvas.removeEventListener("pointerdown", handlePointerDown);
     canvas.removeEventListener("pointermove", handlePointerMove);
     canvas.removeEventListener("pointerup", handlePointerUp);
