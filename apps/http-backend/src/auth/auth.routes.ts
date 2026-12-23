@@ -1,3 +1,4 @@
+import rateLimit from "express-rate-limit";
 import { Router, type Router as RouterType } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -43,7 +44,16 @@ authRouter.post("/signup", signupLimiter, async (req, res) => {
   }
 });
 
-authRouter.post("/signin", async (req, res) => {
+const signinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many sign-in attempts. Try again in 15 minutes." },
+});
+
+authRouter.post("/signin", signinLimiter, async (req, res) => {
   const parsed = LoginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ message: "Invalid credentials" });
