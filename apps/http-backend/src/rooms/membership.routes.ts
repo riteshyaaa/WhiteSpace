@@ -218,16 +218,10 @@ invitationsRouter.post("/accept", requireAuth, async (req, res) => {
 
   const user = await prisma.user.findUnique({
     where: { id: req.userId! },
-    select: { email: true, emailVerifiedAt: true },
+    select: { email: true },
   });
   if (!user || user.email.toLowerCase() !== invitation.email) {
     return res.status(403).json({ message: "Sign in with the email address this invitation was sent to" });
-  }
-  if (!user.emailVerifiedAt) {
-    return res.status(403).json({
-      code: "EMAIL_NOT_VERIFIED",
-      message: "Verify your email address before accepting this invitation",
-    });
   }
 
   const accepted = await prisma.$transaction(async (tx) => {
