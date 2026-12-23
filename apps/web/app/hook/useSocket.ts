@@ -14,9 +14,10 @@ export function useSocket() {
       return;
     }
 
-    const ws = new WebSocket(`${WS_URL}?token=${token}`);
+    const ws = new WebSocket(WS_URL);
 
     ws.onopen = () => {
+      ws.send(token);
       setLoading(false);
       setSocket(ws);
     };

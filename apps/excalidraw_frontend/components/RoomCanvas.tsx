@@ -95,12 +95,13 @@ export default function RoomCanvas({ roomId }: { roomId: string }) {
       setConnectionState(retryCount === 0 ? "connecting" : "reconnecting");
       setConnectionError(null);
 
-      const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
+      const ws = new WebSocket(WS_URL);
       currentSocket = ws;
       let joined = false;
 
       ws.onopen = () => {
         if (disposed || ws !== currentSocket) return;
+        ws.send(token);
         ws.send(JSON.stringify({ type: "join_room", roomId: parsedRoomId }));
       };
 

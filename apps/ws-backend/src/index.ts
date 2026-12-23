@@ -16,6 +16,7 @@ interface ConnectedUser {
 
 const port = Number(process.env.WS_PORT) || 8081;
 const server = new WebSocketServer({ port, maxPayload: 1_000_000 });
+const frontendOrigin = new URL(process.env.FRONTEND_URL || "http://localhost:3000").origin;
 const connectedUsers = new Set<ConnectedUser>();
 
 server.on("listening", () => {
@@ -23,20 +24,29 @@ server.on("listening", () => {
 });
 
 server.on("connection", (ws, request) => {
-  const requestUrl = new URL(request.url ?? "/", `http://localhost:${port}`);
-  const token = requestUrl.searchParams.get("token");
-
-  if (!token || token.length > 500) {
-    ws.close(1008, "Invalid token");
+  ws.on("error", () => console.error("WebSocket connection error"));
+  const origin = request.headers.origin;
+  if (origin && origin !== frontendOrigin) {
+    ws.close(1008, "Invalid origin");
     return;
   }
+  const timeout = setTimeout(() => ws.close(1008, "Authentication required"), 5000);
+  ws.once("close", () => clearTimeout(timeout));
+  ws.once("message", (data, binary) => {
+    clearTimeout(timeout);
+    const token = !binary && Buffer.isBuffer(data) && data.length <= 500 ? data.toString() : "";
+    const session = token && verifyToken(token);
+    if (!session || ws.readyState !== WebSocket.OPEN) {
+      ws.close(1008, "Unauthorized");
+      return;
+    }
+    const expiry = setTimeout(() => ws.close(1008, "Session expired"), session.expiresAt - Date.now());
+    ws.once("close", () => clearTimeout(expiry));
+    registerUser(ws, session.userId);
+  });
+});
 
-  const userId = verifyToken(token);
-  if (!userId) {
-    ws.close(1008, "Unauthorized");
-    return;
-  }
-
+function registerUser(ws: WebSocket, userId: string) {
   const user: ConnectedUser = { ws, userId, displayName: "Member", rooms: new Map(), pending: Promise.resolve(), lastCursorAt: 0 };
   connectedUsers.add(user);
 
@@ -58,11 +68,7 @@ server.on("connection", (ws, request) => {
     }
     user.rooms.clear();
   });
-
-  ws.on("error", (error) => {
-    console.error("WebSocket connection error", error);
-  });
-});
+}
 
 async function handleClientMessage(user: ConnectedUser, rawMessage: string) {
   let decoded: unknown;
