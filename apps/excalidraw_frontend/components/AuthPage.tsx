@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Pencil, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
 import { BACKEND_URL } from "@/config";
@@ -14,6 +15,7 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -56,20 +58,21 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
   }
 
   return (
-    <div className="items-center justify-center flex h-screen">
+    <div className="paper-grid flex min-h-dvh items-center justify-center bg-slate-50 px-5 py-10">
       <form
         onSubmit={handleSubmit}
-        className="items-center justify-center flex flex-col gap-4 w-80 bg-white rounded-2xl text-black px-8 py-12 shadow-lg"
+        className="arrive flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-7 text-slate-950 shadow-xl shadow-slate-900/5 sm:p-9"
       >
+        <Link href="/" className="flex items-center gap-2 font-semibold"><Pencil size={21} className="text-blue-600" />WhiteSpace</Link>
         <h1 className="text-2xl font-bold text-gray-900">
-          {isSignin ? "Sign In" : "Sign Up"}
+          {isSignin ? "Welcome back" : "Create your account"}
         </h1>
 
         {!isSignin && (
           <input
-            className="border border-gray-400 p-2 rounded-md w-full"
+            className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-blue-500"
             type="text"
-            placeholder="Name"
+            aria-label="Name" autoComplete="name" placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -79,16 +82,19 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
         )}
 
         <input
-          className="border border-gray-400 p-2 rounded-md w-full"
+          className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:border-blue-500"
           type="email"
-          placeholder="Email"
+          aria-label="Email" autoComplete="email" placeholder="Email address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
+        <div className="relative">
         <input
-          className="border border-gray-400 p-2 rounded-md w-full"
-          type="password"
+          className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 text-sm focus:border-blue-500"
+          aria-label="Password"
+          autoComplete={isSignin ? "current-password" : "new-password"}
+          type={visible ? "text" : "password"}
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -97,15 +103,21 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
           maxLength={50}
         />
 
+        <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}
+          className="absolute inset-y-0 right-0 px-4 text-slate-500 hover:text-blue-600">
+          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+        </div>
         {error && (
-          <p className="text-sm text-red-600 w-full text-center">{error}</p>
+          <p role="alert" className="text-sm text-red-600 w-full text-center">{error}</p>
         )}
 
         <button
           type="submit"
           disabled={loading}
-          className="bg-gray-600 cursor-pointer rounded-2xl w-40 mt-2 py-2 text-white hover:bg-gray-700 shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
+          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
         >
+          {loading && <LoaderCircle className="animate-spin" size={18} />}
           {loading
             ? "Please wait..."
             : isSignin
@@ -113,7 +125,7 @@ export function AuthPage({ isSignin }: { isSignin: boolean }) {
               : "Sign Up"}
         </button>
 
-        <p className="text-sm text-gray-600">
+        <p className="text-center text-sm text-gray-600">
           {isSignin ? (
             <>
               Don&apos;t have an account?{" "}
