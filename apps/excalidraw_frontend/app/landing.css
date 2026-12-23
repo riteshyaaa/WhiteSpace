@@ -1,0 +1,169 @@
+.ws-home {
+  --ink: #191b23;
+  --blue: #3056ed;
+  --paper: #fffefa;
+  color: var(--ink);
+  background: var(--paper);
+  overflow: clip;
+}
+.ws-wrap { width: min(90%, 1152px); margin-inline: auto; }
+.ws-home :is(section, #preview) { scroll-margin-top: 80px; }
+.ws-home a, .ws-home nav, .ws-home footer, .ws-links, .ws-actions, .ws-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-home a { font-size: 15px; font-weight: 550; width: fit-content; }
+.ws-home a:hover { color: var(--blue); }
+.ws-home header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid #191b2314;
+  background: #fffefaef;
+  backdrop-filter: blur(14px);
+}
+.ws-home nav, .ws-home footer { justify-content: space-between; min-height: 76px; }
+.ws-home .ws-brand { font-size: 22px; font-weight: 750; letter-spacing: -.055em; }
+.ws-links { gap: 36px; }
+.ws-actions { gap: 25px; }
+.ws-home .ws-dark, .ws-home .ws-primary {
+  background: var(--ink);
+  color: white;
+  padding: 11px 19px;
+  border-radius: 12px;
+}
+.ws-home .ws-dark:hover { background: var(--blue); color: white; }
+.ws-home .ws-primary {
+  padding: 16px 25px;
+  gap: 16px;
+  font-size: 17px;
+  font-weight: 600;
+  background: var(--blue);
+  box-shadow: 0 4px 0 #1634ad, 0 10px 20px #254ade22;
+}
+.ws-home .ws-primary:hover { background: #2349db; color: white; }
+.ws-primary svg, .ws-cta svg { transition: transform .2s; }
+.ws-primary:hover svg { transform: translateX(4px); }
+.ws-cta a:last-child:hover svg { transform: translateY(3px); }
+.ws-hero {
+  text-align: center;
+  background: radial-gradient(#263c7920 1px, transparent 1.2px) center / 23px 23px;
+  border-bottom: 1px solid #191b2315;
+  padding: clamp(55px, 6vw, 88px) 0 76px;
+}
+.ws-hero .ws-wrap { position: relative; isolation: isolate; }
+.ws-home h1, .ws-home h2, .ws-home h3 { font-weight: 680; letter-spacing: -.066em; line-height: 1.04; text-wrap: balance; }
+.ws-home h1 { font-size: clamp(44px, 7.25vw, 100px); }
+.ws-home em { position: relative; color: var(--blue); font-family: Georgia, serif; font-weight: 500; }
+.ws-home em svg { position: absolute; width: 101%; height: .34em; left: 0; bottom: -.12em; }
+.ws-hero .ws-wrap > p {
+  margin: 35px auto 26px;
+  max-width: 530px;
+  text-wrap: balance;
+  font-size: clamp(17px, 1.6vw, 20px);
+  color: #545663;
+  line-height: 1.5;
+}
+.ws-cta { justify-content: center; gap: 32px; }
+.sketches { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+.sketches svg { position: absolute; top: 0; width: 20%; overflow: visible; }
+.left-sketch { left: -4%; }
+.right-sketch { right: -4%; }
+.ws-demo { position: relative; max-width: 880px; margin: 58px auto 0; }
+.ws-demo::before {
+  content: "";
+  position: absolute;
+  inset: 5px -3px -6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: #b6c8ff;
+  transform: rotate(-1.4deg);
+  z-index: -1;
+}
+.ws-home #preview { margin: 0; border: 1.5px solid var(--ink); text-align: left; }
+.ws-home #preview .paper-grid { background-color: #fafbff; }
+.ws-home #preview button[aria-pressed=true] { background: #e6ebff; color: #2543bb; }
+.ws-features, .ws-about { padding-block: clamp(60px, 8vw, 115px); }
+.ws-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 12px var(--font-geist-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: var(--blue);
+  margin-bottom: 20px;
+}
+.ws-caption::before { content: ""; width: 26px; height: 2px; background: currentColor; }
+.ws-home h2 { font-size: clamp(38px, 4.5vw, 64px); }
+.ws-cards { margin-top: 46px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.ws-cards article > div { background: #e6edff; border-radius: 20px; overflow: hidden; }
+.ws-cards article:nth-child(2) > div { background: #fff0ca; }
+.ws-cards article:last-child > div { background: #eee7ff; }
+.ws-home h3 { margin: 26px 0 12px; font-size: 25px; letter-spacing: -.045em; }
+.ws-cards p, .ws-about p { color: #595b66; line-height: 1.65; }
+.ws-about { display: grid; grid-template-columns: 4fr 5fr; gap: 6%; border-top: 1px solid #191b2326; }
+.ws-about a { margin-top: 28px; color: var(--blue); }
+.ws-about details { border-bottom: 1px solid #191b2326; }
+.ws-about summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; font-weight: 550; font-size: 19px; letter-spacing: -.025em; }
+.ws-about summary::-webkit-details-marker { display: none; }
+.ws-about summary svg { flex: none; transition: transform .2s; }
+.ws-about details[open] svg { transform: rotate(45deg); }
+.ws-about summary:hover, .ws-about details[open] summary { color: var(--blue); }
+.ws-about p { padding: 0 22px 24px 0; }
+.ws-end { text-align: center; background: var(--blue); color: white; padding: 88px 20px; position: relative; overflow: hidden; }
+.ws-end h2 { position: relative; z-index: 1; }
+.ws-end > svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #ffdb60; fill: none; stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+.ws-end .ws-primary { margin: 32px auto 0; background: white; color: var(--ink); box-shadow: 0 4px var(--ink); }
+.ws-end .ws-primary:hover { color: var(--ink); background: #ffe683; }
+.ws-home footer { min-height: 110px; }
+.ws-home small { color: #626573; }
+
+@keyframes ws-underline { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ws-float { to { transform: translate(5px,-9px) rotate(3deg); } }
+@keyframes ws-packet { from { transform: translateY(-10px); } to { transform: translateY(14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ws-home em path { stroke-dasharray: 1; animation: ws-underline .72s .28s ease-out backwards; }
+  .plane-art, .pencil-art { transform-origin: center; animation: ws-float 4s ease-in-out infinite alternate; }
+  .pencil-art { animation-delay: -3s; animation-direction: alternate-reverse; }
+  .ws-cards article:hover .packet { animation: ws-packet .7s ease-in-out infinite alternate; }
+  .resize-art, .collab-art > g { transform-origin: center; transition: transform .4s cubic-bezier(.2,.8,.3,1.3); }
+  .ws-cards article:hover .resize-art { transform: scale(1.14); }
+  .ws-cards article:hover .collab-art > g { transform: translate(16px, 12px); }
+  .ws-cards article:hover .collab-art:last-child > g { transform: translate(-14px, -7px); }
+  .ws-about details[open] p { animation: arrive .22s ease-out; }
+}
+@media (max-width: 900px) {
+  .ws-home .ws-links { display: none; }
+  .sketches svg { width: 18%; top: -14px; }
+  .ws-cards { gap: 20px; }
+  .ws-home h3 { font-size: 21px; }
+  .ws-end > svg { display: none; }
+}
+@media (max-width: 720px) {
+  .ws-home nav { min-height: 64px; }
+  .ws-home .ws-brand { font-size: 18px; }
+  .ws-brand svg { width: 29px; }
+  .ws-actions { gap: 15px; }
+  .ws-actions span, .ws-home small { display: none; }
+  .ws-home .ws-dark { padding: 9px 12px; font-size: 14px; }
+  .ws-home h1 { font-size: clamp(36px, 10vw, 61px); }
+  .ws-hero { padding: 66px 0 50px; }
+  .sketches svg { width: 66px; top: -64px; }
+  .left-sketch { left: 0; }
+  .right-sketch { right: 0; }
+  .ws-hero .ws-wrap > p { margin-top: 25px; }
+  .ws-cta { gap: 18px; flex-wrap: wrap; }
+  .ws-cta .ws-primary { font-size: 15px; padding: 13px 16px; gap: 8px; }
+  .ws-demo { margin-top: 40px; }
+  .ws-home #preview button { font-size: 11px; padding: 7px 5px; }
+  .ws-home #preview p { font-size: 11px; }
+  .ws-cards, .ws-about { grid-template-columns: 1fr; gap: 35px; }
+  .ws-cards { margin-top: 30px; }
+  .feature-art { max-height: 215px; width: 100%; }
+  .ws-home h3 { font-size: 24px; margin-top: 19px; }
+  .ws-about summary { font-size: 17px; }
+  .ws-end { padding: 62px 20px; }
+  .ws-home footer { min-height: 84px; }
+}
