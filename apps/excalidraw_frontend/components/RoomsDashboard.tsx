@@ -156,7 +156,7 @@ export default function RoomsDashboard() {
                 <h2 className="truncate text-xl font-semibold tracking-tight">{room.name}</h2>
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-neutral-500">
                   <Users className="h-4 w-4" /> {room.memberCount} {room.memberCount === 1 ? "member" : "members"}
-                  <span className="px-1">·</span> Updated {new Date(room.createdAt).toLocaleDateString()}
+                  <span className="px-1">·</span> Created {new Date(room.createdAt).toLocaleDateString()}
                 </p>
                 <div className="mt-6 flex gap-2 border-t border-black/[0.06] pt-4">
                   <Link href={`/canvas/${room.id}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#242424] px-3 py-2.5 text-sm font-medium text-white transition hover:bg-black">
