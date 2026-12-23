@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowLeft, ArrowUpRight, CirclePlus, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CirclePlus, LayoutDashboard, LogOut, Search, Users } from "lucide-react";
 import { BACKEND_URL } from "@/config";
 import { clearToken, getToken } from "@/lib/auth";
 
@@ -25,6 +25,8 @@ export default function RoomsDashboard() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [query, setQuery] = useState("");
+  const filteredRooms = rooms.filter(room => room.name.toLowerCase().includes(query.trim().toLowerCase()));
   const [previousBoard, setPreviousBoard] = useState<number | null>(null);
 
   async function openPersonalBoard() {
@@ -82,6 +84,7 @@ export default function RoomsDashboard() {
         { name },
         { headers: { Authorization: `Bearer ${token}` } },
       );
+      setQuery("");
       router.push(`/canvas/${response.data.roomId}`);
     } catch (cause) {
       setError(apiError(cause, "Could not create this room."));
@@ -136,6 +139,14 @@ export default function RoomsDashboard() {
 
         {error && <p role="alert" className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
+        {rooms.length > 0 && <div className="mb-5 flex items-center justify-between gap-4">
+          <label className="flex min-w-0 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-neutral-500 focus-within:border-blue-500">
+            <Search size={16} />
+            <input type="search" aria-label="Search rooms" placeholder="Search rooms" value={query}
+              onChange={event => setQuery(event.target.value)} className="min-w-0 py-2.5 text-sm text-neutral-900 outline-none" />
+          </label>
+          <span role="status" className="shrink-0 text-sm text-neutral-500">{filteredRooms.length} of {rooms.length}</span>
+        </div>}
         {loading ? (
           <div className="rounded-2xl border border-black/5 bg-white p-8 text-neutral-500">Loading rooms…</div>
         ) : rooms.length === 0 ? (
@@ -144,11 +155,12 @@ export default function RoomsDashboard() {
             <p className="mt-2 text-sm text-neutral-500">Create a room above to start your first shared board.</p>
           </div>
         ) : (
+          filteredRooms.length === 0 ? <p className="py-12 text-center text-neutral-600">No matching rooms. <button onClick={() => setQuery("")} className="font-medium text-blue-600">Clear search</button></p> :
           <div className="grid gap-4 sm:grid-cols-2">
-            {rooms.map((room) => (
-              <article key={room.id} className="group rounded-2xl border border-black/[0.07] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,.025)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,.07)]">
+            {filteredRooms.map((room, i) => (
+              <article key={room.id} style={{ animationDelay: Math.min(i, 5) * 45 + "ms" }} className="arrive group rounded-2xl border border-black/[0.07] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,.025)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,.07)]">
                 <div className="mb-8 flex items-start justify-between">
-                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#f1f0ec] text-neutral-600">
+                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#f1f0ec] text-neutral-600 transition-colors group-hover:bg-blue-50 group-hover:text-blue-600">
                     <LayoutDashboard className="h-5 w-5" />
                   </div>
                   <span className="rounded-full bg-[#f5f4f1] px-3 py-1 text-xs font-medium capitalize text-neutral-600">{room.role.toLowerCase()}</span>
@@ -160,7 +172,7 @@ export default function RoomsDashboard() {
                 </p>
                 <div className="mt-6 flex gap-2 border-t border-black/[0.06] pt-4">
                   <Link href={`/canvas/${room.id}`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#242424] px-3 py-2.5 text-sm font-medium text-white transition hover:bg-black">
-                    Open board <ArrowUpRight className="h-4 w-4" />
+                    Open board <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </Link>
                   <Link href={`/rooms/${room.id}`} className="rounded-lg border border-black/10 px-3 py-2.5 text-sm font-medium transition hover:bg-[#f7f7f4]">Manage</Link>
                 </div>
