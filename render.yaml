@@ -1,0 +1,76 @@
+# All services build from the repository root to include shared workspace packages.
+services:
+  - type: web
+    name: whitespace-api
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm db:build && pnpm --filter http-backend build
+    startCommand: pnpm db:deploy && node apps/http-backend/dist/index.js
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: whitespace-web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: whitespace-ws
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm db:build && pnpm --filter ws-backend build
+    startCommand: node apps/ws-backend/dist/index.js
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: whitespace-api
+          envVarKey: DATABASE_URL
+      - key: JWT_SECRET
+        fromService:
+          type: web
+          name: whitespace-api
+          envVarKey: JWT_SECRET
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: whitespace-web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: whitespace-web
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter excalidraw_frontend build
+    startCommand: pnpm --filter excalidraw_frontend exec next start -H 0.0.0.0 -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_BACKEND_URL
+        fromService:
+          type: web
+          name: whitespace-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_WS_URL
+        fromService:
+          type: web
+          name: whitespace-ws
+          envVarKey: RENDER_EXTERNAL_URL

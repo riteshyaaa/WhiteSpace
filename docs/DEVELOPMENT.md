@@ -82,7 +82,8 @@ Resend is optional for room invitations. Set `RESEND_API_KEY` to a sending-only 
 | `NEXT_PUBLIC_BACKEND_URL` | HTTP API base URL used by the frontend | `http://localhost:3001` |
 | `NEXT_PUBLIC_WS_URL` | Realtime WebSocket URL used by the frontend | `ws://localhost:8081` |
 | `PORT` | HTTP API listening port | `3001` |
-| `WS_PORT` | WebSocket server listening port | `8081` |
+| `WS_PORT` | Local WebSocket port. Production prefers Render's `PORT` | `8081` |
+| `DIRECT_URL` | Prisma CLI connection for migrations. Falls back to `DATABASE_URL` | Leave empty locally |
 | `RESEND_API_KEY` | Private server-side Resend sending key | `re_xxxxxxxxx` |
 | `RESEND_FROM_EMAIL` | Sender for invitation emails | `WhiteSpace <onboarding@resend.dev>` for testing; use a verified domain in production |
 
@@ -101,6 +102,23 @@ Default local endpoints:
 - Frontend: `http://localhost:3000`
 - HTTP API: `http://localhost:3001`
 - WebSocket server: `ws://localhost:8081`
+
+## Render and Neon
+
+1. Create a dedicated PostgreSQL database in Neon. From **Connect**, copy the pooled and direct connection strings for the **same branch and database**. Keep the TLS options from Neon.
+2. Push the repository including [render.yaml](../render.yaml) to GitHub. In Render choose **New → Blueprint**, connect the repo and select the branch containing the Blueprint.
+3. Enter the pooled connection as `DATABASE_URL` and the direct connection as `DIRECT_URL` when prompted. Review the three free web services and apply the Blueprint.
+4. Check the API logs for successful migrations. Open `/health` on each generated HTTPS domain. These endpoints report process liveness only. Open the frontend, sign up, draw a shape, refresh and check collaboration from another session.
+
+| Service | Configuration |
+| --- | --- |
+| `whitespace-api` | Generates the shared JWT secret through Render. Runs `pnpm db:deploy` before starting Express. Optional invitation email settings belong here. |
+| `whitespace-ws` | Shares the API's pooled connection and signing secret. HTTP health checks and WebSocket upgrades share one port. Keep one instance while room presence is stored in memory. |
+| `whitespace-web` | Builds Next.js with the two public service URLs. The client converts the WebSocket service's HTTPS URL to WSS. Rebuild after changing either public URL. |
+
+All three services build from the repository root with Node 24. The Blueprint sets both backend origins from the frontend's Render URL. For a custom frontend domain, update both `FRONTEND_URL` entries to the exact HTTPS origin without a trailing slash. Keep production credentials in Render. Use a separate local database for `pnpm dev`.
+
+Free instances can sleep when idle. For always-on hosting, select paid instances and move `pnpm db:deploy` from the API start command to its pre-deploy command. Leave `node apps/http-backend/dist/index.js` as the API start command.
 
 ## Project structure
 

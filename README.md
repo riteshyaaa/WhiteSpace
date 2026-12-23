@@ -43,6 +43,10 @@ pnpm dev
 
 Open **[localhost:3000](http://localhost:3000)**. Startup applies migrations and launches all three services. If the database is missing, the PostgreSQL role needs `CREATEDB` to create it.
 
+## Deployment
+
+[Deploy all three services on Render with Neon PostgreSQL](docs/DEVELOPMENT.md#render-and-neon) using the [Blueprint](render.yaml).
+
 ## Built with
 
 Next.js &middot; TypeScript &middot; Canvas 2D &middot; Express &middot; WebSockets &middot; Prisma &middot; PostgreSQL
