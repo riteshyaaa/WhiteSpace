@@ -82,12 +82,12 @@ export default function Canvas({
     <div className="h-screen overflow-hidden bg-black">
       <canvas ref={canvasRef} width={size.width} height={size.height} className="touch-none" aria-label="Collaborative whiteboard" />
 
-      <Link href={"/rooms?from=" + roomId} className="fixed right-3 top-3 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-neutral-700 shadow-lg transition hover:bg-white">
+      <Link href={"/rooms?from=" + roomId} className="fixed right-3 bottom-20 md:bottom-auto md:top-3 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-neutral-700 shadow-lg transition hover:bg-white">
         Rooms
       </Link>
 
-      <div className="fixed left-1/2 top-3 z-10 w-max max-w-[calc(100vw-8rem)] -translate-x-1/2 rounded-2xl border border-neutral-300/80 bg-neutral-200/95 p-1.5 shadow-lg backdrop-blur">
-        <div className="flex flex-wrap items-center gap-0.5">
+      <div className="fixed left-1/2 top-3 z-10 w-max max-w-[calc(100vw-1rem)] md:max-w-[calc(100vw-12rem)] -translate-x-1/2 rounded-2xl border border-neutral-300/80 bg-neutral-200/95 p-1.5 shadow-lg backdrop-blur">
+        <div className="flex flex-wrap items-center justify-center gap-0.5">
           <IconButton icon={<MousePointer2 size={19} />} label="Select, move and resize" activated={selectedTool === "select"} onClick={() => setSelectedTool("select")} disabled={!canEdit} />
           <IconButton
             icon={<RectangleHorizontalIcon size={20} />}
@@ -114,9 +114,9 @@ export default function Canvas({
             <input type="color" aria-label="Stroke color" value={selectedColor} disabled={!canEdit} onChange={(event) => setSelectedColor(event.target.value)} className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0 disabled:cursor-not-allowed" />
           </label>
           <span className="mx-1 h-7 w-px bg-black/10" />
-          <IconButton icon={<Undo2 size={19} />} label="Undo (Ctrl+Z)" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:undo"))} disabled={!canEdit} />
-          <IconButton icon={<Redo2 size={19} />} label="Redo (Ctrl+Shift+Z)" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:redo"))} disabled={!canEdit} />
-          <IconButton icon={<Trash2 size={18} />} label="Delete selected shape" activated={false} onClick={() => window.dispatchEvent(new Event("whitespace:delete"))} disabled={!canEdit} />
+          <IconButton icon={<Undo2 size={19} />} label="Undo (Ctrl+Z)" onClick={() => window.dispatchEvent(new Event("whitespace:undo"))} disabled={!canEdit} />
+          <IconButton icon={<Redo2 size={19} />} label="Redo (Ctrl+Shift+Z)" onClick={() => window.dispatchEvent(new Event("whitespace:redo"))} disabled={!canEdit} />
+          <IconButton icon={<Trash2 size={18} />} label="Delete selected shape" onClick={() => window.dispatchEvent(new Event("whitespace:delete"))} disabled={!canEdit} />
         </div>
       </div>
       <div className="fixed bottom-4 right-4 flex items-center gap-1 rounded-xl bg-white/95 p-1.5 shadow-lg" aria-label="Canvas zoom controls">
@@ -130,8 +130,8 @@ export default function Canvas({
           <Plus size={18} />
         </button>
       </div>
-      <p className="pointer-events-none fixed bottom-5 left-4 max-w-[calc(100vw-12rem)] rounded-lg bg-white/90 px-3 py-2 text-xs text-neutral-600 shadow-sm">
-        Drag empty space to select many Â· Shift-click to toggle Â· Click overlapping shapes again to cycle
+      <p className="pointer-events-none fixed bottom-5 left-4 hidden sm:block max-w-[calc(100vw-12rem)] rounded-lg bg-neutral-900 px-3 py-2 text-xs text-neutral-300 shadow-sm">
+        {canEdit ? hints[selectedTool] : "View only. Pinch or scroll to explore."}
       </p>
       {canvasError && <p role="alert" className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-xl bg-red-600 px-4 py-3 text-sm text-white shadow-lg">{canvasError}</p>}
     </div>
