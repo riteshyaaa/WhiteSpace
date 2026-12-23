@@ -12,15 +12,43 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+.paper-grid {
+  background-image: radial-gradient(#aac0df66 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+:focus-visible {
+  outline: 3px solid #609aff;
+  outline-offset: 3px;
+}
+
+button:enabled { cursor: pointer; }
+.demo-node:hover, .demo-node:focus-visible {
+  filter: drop-shadow(0 5px 6px #1e40af25);
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .arrive, #preview, main h1 { animation: arrive .35s ease-out backwards; }
+  button, .demo-node, a { transition: background-color .16s, color .16s, scale .16s, filter .16s; }
+  button:enabled:active, a:active { scale: .97; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
