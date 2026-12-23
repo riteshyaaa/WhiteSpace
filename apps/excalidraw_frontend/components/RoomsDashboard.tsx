@@ -98,7 +98,7 @@ export default function RoomsDashboard() {
             <LayoutDashboard className="h-5 w-5" /> WhiteSpace
           </button>
           <button
-            onClick={() => { clearToken(); router.replace("/signin"); }}
+            onClick={() => { clearToken(); router.replace("/"); }}
             className="inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2 text-sm text-neutral-600 transition hover:bg-white"
           >
             <LogOut className="h-4 w-4" /> Sign out
