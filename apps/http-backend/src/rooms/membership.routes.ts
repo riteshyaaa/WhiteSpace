@@ -63,7 +63,13 @@ membershipsRouter.get(
         select: { role: true },
       }),
     ]);
-    return res.json({ members, currentRole: currentMembership?.role ?? null });
+    if (!currentMembership) return res.status(403).json({ message: "Room access denied" });
+    const visibleMembers = members.map(member => {
+      if (currentMembership.role === "OWNER" || member.user.id === req.userId) return member;
+      const { id, name, avatar } = member.user;
+      return { ...member, user: { id, name, avatar } };
+    });
+    return res.json({ members: visibleMembers, currentRole: currentMembership.role });
   },
 );
 

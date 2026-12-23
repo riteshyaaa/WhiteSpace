@@ -9,7 +9,7 @@ import { BACKEND_URL } from "@/config";
 import { getToken } from "@/lib/auth";
 
 type Role = "OWNER" | "EDITOR" | "VIEWER";
-type Member = { role: Role; user: { id: string; name: string | null; email: string } };
+type Member = { role: Role; user: { id: string; name: string | null; email?: string } };
 type Invite = { id: string; email: string; role: Role; expiresAt: string };
 
 export default function RoomAccess() {
@@ -144,8 +144,8 @@ export default function RoomAccess() {
           <h2 className="mb-4 text-lg font-semibold">People with access</h2>
           <div className="divide-y divide-black/[0.06]">
             {members.map((member) => <div key={member.user.id} className="flex flex-wrap items-center gap-3 py-4 first:pt-0 last:pb-0">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#efeee9] text-sm font-semibold text-neutral-600">{(member.user.name || member.user.email).slice(0, 1).toUpperCase()}</div>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{member.user.name || member.user.email}</p><p className="truncate text-xs text-neutral-500">{member.user.email}</p></div>
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#efeee9] text-sm font-semibold text-neutral-600">{(member.user.name || member.user.email || "Member").slice(0, 1).toUpperCase()}</div>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{member.user.name || member.user.email || "Member"}</p><p className="truncate text-xs text-neutral-500">{member.user.email}</p></div>
               {member.role === "OWNER" ? <span className="px-2 text-xs text-neutral-500">Owner</span> : isOwner ? <>
                 <select value={member.role} onChange={(event) => void updateRole(member.user.id, event.target.value as "EDITOR" | "VIEWER")} aria-label={`Role for ${member.user.email}`} className="rounded-lg border border-black/10 bg-white px-2 py-2 text-xs"><option value="EDITOR">Editor</option><option value="VIEWER">Viewer</option></select>
                 <button onClick={() => void removeMember(member.user.id)} aria-label={`Remove ${member.user.email}`} className="rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
