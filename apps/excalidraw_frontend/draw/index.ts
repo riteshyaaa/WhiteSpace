@@ -1,3 +1,4 @@
+import { createRouter, componentBoxes, crosses, routeConnector } from "./connectors";
 import { beginResize, handles } from "./resize";
 ﻿import { BoardShapeSchema, type BoardShape } from "@repo/common/type";
 import { getToken } from "@/lib/auth";
@@ -80,13 +81,15 @@ export default async function InitializeCanvas(
     redraw();
   };
 
+  const routerFor = createRouter();
   const redraw = (preview?: { tool: Tool; x: number; y: number }, selectionRect?: { x: number; y: number; width: number; height: number }) => {
     const scene = [...shapes.values()];
     if (resizePreview) {
       const index = scene.findIndex(shape => shape.id === resizePreview?.id);
       if (index >= 0) scene[index] = resizePreview;
     }
-    drawScene(canvas, ctx, scene, selectedIds, [...cursors.values()], camera, canEdit && selectedToolRef.current === "select");
+    const routeFor = routerFor(scene);
+    drawScene(canvas, ctx, scene, selectedIds, [...cursors.values()], camera, canEdit && selectedToolRef.current === "select", routeFor);
     if (selectionRect) {
       ctx.save();
       ctx.translate(camera.x, camera.y);
@@ -98,7 +101,7 @@ export default async function InitializeCanvas(
       ctx.save();
       ctx.translate(camera.x, camera.y);
       ctx.scale(camera.zoom, camera.zoom);
-      drawPreview(ctx, preview.tool, points, preview.x, preview.y, selectedColorRef.current);
+      drawPreview(ctx, preview.tool, points, preview.x, preview.y, selectedColorRef.current, routeFor);
       ctx.restore();
     }
   };
@@ -473,8 +476,12 @@ export default async function InitializeCanvas(
       };
       selectedIds.clear();
       for (const id of selecting.initialIds) selectedIds.add(id);
+      const boxes = componentBoxes([...shapes.values()]);
       for (const shape of shapes.values()) {
-        if (boundsIntersect(shapeBounds(shape, ctx), rect)) selectedIds.add(shape.id);
+        const intersects = shape.type === "line" || shape.type === "arrow"
+          ? crosses(routeConnector(shape, boxes), rect, shape.style.strokeWidth / 2)
+          : boundsIntersect(shapeBounds(shape, ctx), rect);
+        if (intersects) selectedIds.add(shape.id);
       }
       selecting = null;
       redraw();

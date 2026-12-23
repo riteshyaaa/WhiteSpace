@@ -1,3 +1,4 @@
+import { type Router, type Route } from "./connectors";
 import { handles } from "./resize";
 import type { BoardShape } from "@repo/common/type";
 import type { Tool } from "@/context/ToolContext";
@@ -14,6 +15,7 @@ export function drawScene(
   cursors: RemoteCursor[],
   camera: Camera,
   showHandles: boolean,
+  routeFor: Router,
 ) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
@@ -22,9 +24,10 @@ export function drawScene(
   ctx.translate(camera.x, camera.y);
   ctx.scale(camera.zoom, camera.zoom);
   for (const shape of shapes) {
-    drawShape(ctx, shape);
+    const route = shape.type === "line" || shape.type === "arrow" ? routeFor(shape) : undefined;
+    drawShape(ctx, shape, route);
     if (selectedIds.has(shape.id)) {
-      const bounds = shapeBounds(shape, ctx);
+      const bounds = shapeBounds(shape, ctx, route);
       ctx.save();
       ctx.strokeStyle = "#78a9ff";
       ctx.lineWidth = 1;
@@ -83,6 +86,7 @@ export function drawPreview(
   x: number,
   y: number,
   color: string,
+  routeFor: Router,
 ) {
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
@@ -106,7 +110,8 @@ export function drawPreview(
     traceDiamond(ctx, Math.min(points[0].x, x), Math.min(points[0].y, y), Math.abs(x - points[0].x), Math.abs(y - points[0].y));
     ctx.stroke();
   } else if ((tool === "line" || tool === "arrow") && points[0]) {
-    drawConnector(ctx, points[0].x, points[0].y, x, y, tool === "arrow");
+    const route = routeFor({ x1: points[0].x, y1: points[0].y, x2: x, y2: y });
+    drawConnector(ctx, route, tool === "arrow");
   }
 }
 
@@ -135,14 +140,16 @@ function traceDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, width
   ctx.closePath();
 }
 
-function drawConnector(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, arrow: boolean) {
+function drawConnector(ctx: CanvasRenderingContext2D, route: Route, arrow: boolean) {
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.moveTo(route[0].x, route[0].y);
+  for (let i = 1; i < route.length; i++) ctx.lineTo(route[i].x, route[i].y);
   ctx.stroke();
   if (!arrow) return;
 
-  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const { x: x2, y: y2 } = route[route.length - 1];
+  const tail = route[route.length - 2];
+  const angle = Math.atan2(y2 - tail.y, x2 - tail.x);
   const headLength = 12;
   ctx.beginPath();
   ctx.moveTo(x2, y2);
@@ -153,7 +160,7 @@ function drawConnector(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2
   ctx.fill();
 }
 
-function drawShape(ctx: CanvasRenderingContext2D, shape: BoardShape) {
+function drawShape(ctx: CanvasRenderingContext2D, shape: BoardShape, route?: Route) {
   ctx.strokeStyle = shape.style.stroke;
   ctx.fillStyle = shape.style.fill ?? "transparent";
   ctx.lineWidth = shape.style.strokeWidth;
@@ -174,7 +181,7 @@ function drawShape(ctx: CanvasRenderingContext2D, shape: BoardShape) {
     if (shape.style.fill) ctx.fill();
     ctx.stroke();
   } else if (shape.type === "line" || shape.type === "arrow") {
-    drawConnector(ctx, shape.x1, shape.y1, shape.x2, shape.y2, shape.type === "arrow");
+    if (route) drawConnector(ctx, route, shape.type === "arrow");
   } else if (shape.type === "freehand") {
     ctx.beginPath();
     shape.points.forEach((point, index) => index === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y));

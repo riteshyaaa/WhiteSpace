@@ -1,3 +1,4 @@
+import { componentBoxes, routeConnector, type Route } from "./connectors";
 import type { BoardShape } from "@repo/common/type";
 
 export function translateShape(shape: BoardShape, dx: number, dy: number): BoardShape {
@@ -26,11 +27,16 @@ export function hitTestAll(
   ctx: CanvasRenderingContext2D,
 ): string[] {
   const hits: string[] = [];
+  const boxes = componentBoxes(shapes);
   for (const shape of [...shapes].reverse()) {
     if (shape.type === "rect" || shape.type === "ellipse" || shape.type === "diamond") {
       if (x >= shape.x - 5 && x <= shape.x + shape.width + 5 && y >= shape.y - 5 && y <= shape.y + shape.height + 5) hits.push(shape.id);
     } else if (shape.type === "line" || shape.type === "arrow") {
-      if (distanceToSegment(x, y, shape.x1, shape.y1, shape.x2, shape.y2) <= Math.max(9, shape.style.strokeWidth + 5)) hits.push(shape.id);
+      const path = routeConnector(shape, boxes);
+      const tolerance = Math.max(9, shape.style.strokeWidth + 5);
+      if (path.some((p, i) => i > 0 && distanceToSegment(x, y, path[i-1].x, path[i-1].y, p.x, p.y) <= tolerance)) {
+        hits.push(shape.id);
+      }
     } else if (shape.type === "text") {
       ctx.font = `${shape.fontSize}px sans-serif`;
       const lines = shape.text.split("\n");
@@ -51,7 +57,7 @@ export function boundsIntersect(
   return a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y;
 }
 
-export function shapeBounds(shape: BoardShape, ctx: CanvasRenderingContext2D) {
+export function shapeBounds(shape: BoardShape, ctx: CanvasRenderingContext2D, route?: Route) {
   if (shape.type === "rect" || shape.type === "ellipse" || shape.type === "diamond") {
     return { x: shape.x, y: shape.y, width: shape.width, height: shape.height };
   }
@@ -62,12 +68,17 @@ export function shapeBounds(shape: BoardShape, ctx: CanvasRenderingContext2D) {
     return { x: shape.x, y: shape.y - shape.fontSize, width, height: shape.fontSize * 1.2 * lines.length };
   }
   if (shape.type === "line" || shape.type === "arrow") {
+    if (route) return pointBounds(route);
     const x = Math.min(shape.x1, shape.x2);
     const y = Math.min(shape.y1, shape.y2);
     return { x, y, width: Math.abs(shape.x2 - shape.x1), height: Math.abs(shape.y2 - shape.y1) };
   }
-  const xs = shape.points.map((point) => point.x);
-  const ys = shape.points.map((point) => point.y);
+  return pointBounds(shape.points);
+}
+
+function pointBounds(points: Route) {
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
   const left = Math.min(...xs);
   const top = Math.min(...ys);
   return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
