@@ -1,4 +1,4 @@
-import nodemailer, { type Transporter } from "nodemailer";
+import { Resend } from "resend";
 
 export class EmailDeliveryNotConfiguredError extends Error {
   constructor() {
@@ -7,38 +7,16 @@ export class EmailDeliveryNotConfiguredError extends Error {
   }
 }
 
-let transporter: Transporter | undefined;
+let resendClient: Resend | undefined;
 
-function getTransporter() {
-  if (transporter) return transporter;
-
-  const host = process.env.SMTP_HOST?.trim();
-  const from = process.env.SMTP_FROM?.trim();
-  const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER?.trim();
-  const password = process.env.SMTP_PASS;
-
-  if (!host || !from || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
+function getEmailConfig() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!apiKey || !from) {
     throw new EmailDeliveryNotConfiguredError();
   }
-  if (Boolean(user) !== Boolean(password)) {
-    throw new Error("Configure both SMTP_USER and SMTP_PASS, or leave both empty");
-  }
-
-  const secure = port === 465;
-  transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    requireTLS: !secure,
-    ...(user && password ? { auth: { user, pass: password } } : {}),
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  }, { from });
-  return transporter;
+  resendClient ??= new Resend(apiKey);
+  return { resend: resendClient, from };
 }
 
 export async function sendEmail(message: {
@@ -47,17 +25,20 @@ export async function sendEmail(message: {
   text: string;
   html: string;
 }) {
-  await getTransporter().sendMail(message);
-}
-
-export async function sendVerificationEmail(email: string, verificationUrl: string) {
-  const safeUrl = escapeHtml(verificationUrl);
-  await sendEmail({
-    to: email,
-    subject: "Verify your WhiteSpace email",
-    text: `Verify your email address to accept WhiteSpace room invitations: ${verificationUrl}\n\nThis link expires in 24 hours. If you did not request this, you can ignore this message.`,
-    html: `<p>Verify your email address to accept WhiteSpace room invitations.</p><p><a href="${safeUrl}">Verify email</a></p><p>This link expires in 24 hours. If you did not request this, you can ignore this message.</p>`,
+  const { resend, from } = getEmailConfig();
+  const { data, error } = await resend.emails.send({
+    from,
+    to: [message.to],
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
   });
+  if (error) {
+    const deliveryError = new Error("Resend rejected the email request");
+    deliveryError.name = "ResendDeliveryError";
+    throw deliveryError;
+  }
+  if (data?.id) console.info("Resend accepted email", { id: data.id });
 }
 
 export async function sendRoomInvitationEmail(input: {
