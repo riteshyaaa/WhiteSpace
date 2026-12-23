@@ -1,5 +1,5 @@
-import EmailVerification from "@/components/EmailVerification";
+import { redirect } from "next/navigation";
 
 export default function VerifyEmailPage() {
-  return <EmailVerification />;
+  redirect("/signin");
 }
