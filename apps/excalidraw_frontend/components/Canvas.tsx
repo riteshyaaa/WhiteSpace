@@ -5,8 +5,20 @@ import { ArrowRight, Circle, Database, Diamond, Minus, MousePointer2, Pencil, Pl
 import Link from "next/link";
 import type { RoomRole } from "@repo/common/type";
 import InitializeCanvas from "@/draw";
-import { useTool } from "@/context/ToolContext";
+import { useTool, type Tool } from "@/context/ToolContext";
 import { IconButton } from "./IconButton";
+
+const hints: Record<Tool, string> = {
+  select: "Drag a corner to resize. Shift-click to select more.",
+  rect: "Drag diagonally to draw a rectangle.",
+  circle: "Drag to draw a circle. Resize it with Select to make an ellipse.",
+  database: "Drag to place a database.",
+  diamond: "Drag to draw a decision point.",
+  line: "Drag between components. Lines bend around obstacles.",
+  arrow: "Drag to the target. Arrows bend automatically.",
+  freehand: "Press and drag to sketch.",
+  text: "Click to type. Enter saves, Shift+Enter adds a line.",
+};
 
 export default function Canvas({
   roomId,
@@ -105,10 +117,10 @@ export default function Canvas({
           />
           <IconButton icon={<Diamond size={19} />} label="Diamond tool" activated={selectedTool === "diamond"} onClick={() => setSelectedTool("diamond")} disabled={!canEdit} />
           <IconButton icon={<Database size={19} />} label="Database tool" activated={selectedTool === "database"} onClick={() => setSelectedTool("database")} disabled={!canEdit} />
-          <IconButton icon={<Minus size={19} />} label="Straight line tool" activated={selectedTool === "line"} onClick={() => setSelectedTool("line")} disabled={!canEdit} />
-          <IconButton icon={<ArrowRight size={19} />} label="Arrow tool" activated={selectedTool === "arrow"} onClick={() => setSelectedTool("arrow")} disabled={!canEdit} />
+          <IconButton icon={<Minus size={19} />} label="Auto-routing line tool" activated={selectedTool === "line"} onClick={() => setSelectedTool("line")} disabled={!canEdit} />
+          <IconButton icon={<ArrowRight size={19} />} label="Auto-routing arrow tool" activated={selectedTool === "arrow"} onClick={() => setSelectedTool("arrow")} disabled={!canEdit} />
           <IconButton icon={<Pencil size={19} />} label="Freehand tool" activated={selectedTool === "freehand"} onClick={() => setSelectedTool("freehand")} disabled={!canEdit} />
-          <IconButton icon={<Type size={19} />} label="Text tool: click the canvas to type, Enter to finish, Shift+Enter for a new line" activated={selectedTool === "text"} onClick={() => setSelectedTool("text")} disabled={!canEdit} />
+          <IconButton icon={<Type size={19} />} label="Text tool" activated={selectedTool === "text"} onClick={() => setSelectedTool("text")} disabled={!canEdit} />
           <span className="mx-1 h-7 w-px bg-black/10" />
           <label title="Stroke color" className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-black/10">
             <input type="color" aria-label="Stroke color" value={selectedColor} disabled={!canEdit} onChange={(event) => setSelectedColor(event.target.value)} className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0 disabled:cursor-not-allowed" />
