@@ -7,6 +7,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "pnpm db:ensure && pnpm --dir packages/db exec prisma generate && pnpm --dir packages/db exec prisma migrate deploy && pnpm --filter @repo/db build && turbo run dev --filter=http-backend --filter=ws-backend --filter=excalidraw_frontend",
+    "db:build": "pnpm --dir packages/db exec prisma generate && pnpm --filter @repo/db build",
+    "db:deploy": "pnpm --dir packages/db exec prisma migrate deploy",
     "db:ensure": "node --env-file=.env packages/db/scripts/ensure-database.mjs",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
