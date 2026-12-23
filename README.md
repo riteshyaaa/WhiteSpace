@@ -7,7 +7,8 @@ WhiteSpace is a collaborative whiteboard for sketching diagrams and discussing s
 - Sign up with an email and password and start drawing immediately.
 - Create named rooms and browse rooms you belong to.
 - Invite people as editors or viewers, manage room membership, and revoke invitations.
-- Draw rectangles, ellipses, diamonds, database cylinders, straight lines, arrows, freehand strokes, and text.
+- Draw rectangles, ellipses, diamonds, database cylinders, lines, arrows, freehand strokes, and text.
+- Drag a line or arrow between component edges. Aligned connections stay straight when clear. Offset connections use rounded bends, and blocked paths try to detour around shapes. Endpoints remain where you place them.
 - With Select, drag a corner to resize a shape or text, or drag a connector endpoint. Press Escape to cancel.
 - Select and move shapes, multi-select with a marquee or Shift-click, and cycle through overlapping shapes.
 - Choose a stroke color, delete selected shapes, and use undo and redo.
