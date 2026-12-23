@@ -50,12 +50,24 @@ function registerUser(ws: WebSocket, userId: string) {
   const user: ConnectedUser = { ws, userId, displayName: "Member", rooms: new Map(), pending: Promise.resolve(), lastCursorAt: 0 };
   connectedUsers.add(user);
 
-  ws.on("message", (data) => {
+  let queued = 0;
+  let bytes = 0;
+  ws.on("message", (data, binary) => {
+    if (binary || !Buffer.isBuffer(data) || queued >= 256 || bytes + data.length > 4_000_000) {
+      ws.close(1008, "Message limit exceeded");
+      return;
+    }
+    queued++;
+    bytes += data.length;
     user.pending = user.pending
-      .then(() => handleClientMessage(user, data.toString()))
+      .then(() => ws.readyState === WebSocket.OPEN ? handleClientMessage(user, data.toString()) : undefined)
       .catch((error: unknown) => {
         console.error("Failed to process WebSocket message", error);
         sendError(user.ws, "SERVER_ERROR", "The server could not process this message");
+      })
+      .finally(() => {
+        queued--;
+        bytes -= data.length;
       });
   });
 
