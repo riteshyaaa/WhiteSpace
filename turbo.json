@@ -7,7 +7,7 @@
       "dependsOn": ["^build", "^db:generate"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", ".next/**", "generated/**", "!.next/cache/**"],
-      "env": ["DATABASE_URL"]
+      "env": ["DATABASE_URL", "DIRECT_URL", "NEXT_PUBLIC_BACKEND_URL", "NEXT_PUBLIC_WS_URL"]
     },
     "lint": {
       "dependsOn": ["^lint"]
