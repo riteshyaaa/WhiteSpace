@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowUpRight, CirclePlus, LayoutDashboard, LogOut, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CirclePlus, LayoutDashboard, LogOut, Users } from "lucide-react";
 import { BACKEND_URL } from "@/config";
 import { clearToken, getToken } from "@/lib/auth";
 
@@ -25,6 +25,22 @@ export default function RoomsDashboard() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [previousBoard, setPreviousBoard] = useState<number | null>(null);
+
+  async function openPersonalBoard() {
+    const token = getToken();
+    if (!token) return router.replace("/signin");
+    try {
+      const { data } = await axios.post(BACKEND_URL + "/room/default", {}, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      router.push("/canvas/" + data.roomId);
+    } catch (cause) {
+      if (axios.isAxiosError(cause) && cause.response?.status === 401) return router.replace("/signin");
+      setError(apiError(cause, "Could not open your personal board."));
+    }
+  }
+
   async function loadRooms() {
     const token = getToken();
     if (!token) {
@@ -36,7 +52,14 @@ export default function RoomsDashboard() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setRooms(response.data.rooms);
+      const from = Number(new URLSearchParams(window.location.search).get("from"));
+      if (response.data.rooms.some((room: Room) => room.id === from)) setPreviousBoard(from);
     } catch (cause) {
+      if (axios.isAxiosError(cause) && cause.response?.status === 401) {
+        clearToken();
+        router.replace("/signin");
+        return;
+      }
       setError(apiError(cause, "Could not load your rooms."));
     } finally {
       setLoading(false);
@@ -70,10 +93,10 @@ export default function RoomsDashboard() {
   return (
     <main className="min-h-screen bg-[#f7f7f4] px-5 py-8 text-[#242424] sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-12 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <header className="mb-5 flex items-center justify-between">
+          <button type="button" title="Open personal board" onClick={openPersonalBoard} className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <LayoutDashboard className="h-5 w-5" /> WhiteSpace
-          </Link>
+          </button>
           <button
             onClick={() => { clearToken(); router.replace("/signin"); }}
             className="inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2 text-sm text-neutral-600 transition hover:bg-white"
@@ -81,6 +104,12 @@ export default function RoomsDashboard() {
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </header>
+        <nav className="mb-8 flex items-center gap-5 text-sm text-neutral-600">
+          {previousBoard && <Link href={"/canvas/" + previousBoard} className="inline-flex items-center gap-1 hover:text-black">
+            <ArrowLeft size={16} /> Back to board
+          </Link>}
+          <Link href="/" className="hover:text-black">Landing page</Link>
+        </nav>
 
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>

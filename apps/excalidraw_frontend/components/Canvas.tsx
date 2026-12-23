@@ -78,7 +78,7 @@ export default function Canvas({
     <div className="h-screen overflow-hidden bg-black">
       <canvas ref={canvasRef} width={size.width} height={size.height} className="touch-none" aria-label="Collaborative whiteboard" />
 
-      <Link href="/rooms" className="fixed right-3 top-3 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-neutral-700 shadow-lg transition hover:bg-white">
+      <Link href={"/rooms?from=" + roomId} className="fixed right-3 top-3 rounded-xl bg-white/95 px-4 py-3 text-sm font-medium text-neutral-700 shadow-lg transition hover:bg-white">
         Rooms
       </Link>
 
