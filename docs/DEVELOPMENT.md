@@ -78,7 +78,8 @@ Resend is optional for room invitations. Set `RESEND_API_KEY` to a sending-only 
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection used by Prisma and the backends | `postgresql://USER:PASSWORD@localhost:5432/whitespace?schema=public` |
 | `JWT_SECRET` | Shared signing secret for HTTP and WebSocket authentication | Replace the example with a long, random secret |
-| `FRONTEND_URL` | Allowed browser origin and base URL for email links | `http://localhost:3000` |
+| `FRONTEND_URL` | Primary browser origin and base URL for email links | `http://localhost:3000` |
+| `ADDITIONAL_FRONTEND_ORIGINS` | Optional comma-separated exact browser origins for API and WebSocket access | Leave empty locally |
 | `NEXT_PUBLIC_BACKEND_URL` | HTTP API base URL used by the frontend | `http://localhost:3001` |
 | `NEXT_PUBLIC_WS_URL` | Realtime WebSocket URL used by the frontend | `ws://localhost:8081` |
 | `PORT` | HTTP API listening port | `3001` |
@@ -116,7 +117,9 @@ Default local endpoints:
 | `whitespace-ws` | Shares the API's pooled connection and signing secret. HTTP health checks and WebSocket upgrades share one port. Keep one instance while room presence is stored in memory. |
 | `whitespace-web` | Builds Next.js with the two public service URLs. The client converts the WebSocket service's HTTPS URL to WSS. Rebuild after changing either public URL. |
 
-All three services build from the repository root with Node 24. The Blueprint sets both backend origins from the frontend's Render URL. For a custom frontend domain, update both `FRONTEND_URL` entries to the exact HTTPS origin without a trailing slash. Keep production credentials in Render. Use a separate local database for `pnpm dev`.
+All three services build from the repository root with Node 24. The Blueprint sets the Vercel production domain as the primary frontend origin and retains the Render frontend as an allowed fallback. For a custom frontend domain, update both `FRONTEND_URL` entries to the exact HTTPS origin without a trailing slash. Set `ADDITIONAL_FRONTEND_ORIGINS` on both backends for any other trusted origins. Keep production credentials in Render. Use a separate local database for `pnpm dev`.
+
+The frontend is also deployable to Vercel (root directory `apps/excalidraw_frontend`, Next.js, Node 24, `pnpm build`, workspace files enabled). Set `NEXT_PUBLIC_BACKEND_URL` and `NEXT_PUBLIC_WS_URL` to the existing HTTPS and WSS Render endpoints. The client makes a non-blocking request to both `/health` endpoints after hydration to initiate cold starts; these requests do not establish readiness or keep services permanently awake.
 
 Free instances can sleep when idle. For always-on hosting, select paid instances and move `pnpm db:deploy` from the API start command to its pre-deploy command. Leave `node apps/http-backend/dist/index.js` as the API start command.
 

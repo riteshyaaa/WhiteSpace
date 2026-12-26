@@ -9,14 +9,17 @@ import { shapeRouter } from "./rooms/shape.routes";
 
 export const app: Express = express();
 
-const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:3000";
+const frontendOrigins = [process.env.FRONTEND_URL || "http://localhost:3000", ...(process.env.ADDITIONAL_FRONTEND_ORIGINS || "").split(",")]
+  .map((value) => value.trim())
+  .filter(Boolean)
+  .map((value) => new URL(value).origin);
 app.disable("x-powered-by");
 // Use the client address forwarded by Render for per-IP rate limits.
 if (process.env.RENDER === "true") app.set("trust proxy", 1);
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
-app.use(cors({ origin: allowedOrigin, credentials: true }));
+app.use(cors({ origin: frontendOrigins, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(authRouter);
 app.use("/room", roomRouter);

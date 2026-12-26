@@ -27,7 +27,10 @@ const httpServer = createServer((req, res) => {
   res.writeHead(404).end();
 });
 const server = new WebSocketServer({ server: httpServer, maxPayload: 1_000_000 });
-const frontendOrigin = new URL(process.env.FRONTEND_URL || "http://localhost:3000").origin;
+const frontendOrigins = [process.env.FRONTEND_URL || "http://localhost:3000", ...(process.env.ADDITIONAL_FRONTEND_ORIGINS || "").split(",")]
+  .map((value) => value.trim())
+  .filter(Boolean)
+  .map((value) => new URL(value).origin);
 const connectedUsers = new Set<ConnectedUser>();
 
 httpServer.listen(port, "0.0.0.0", () => {
@@ -37,7 +40,7 @@ httpServer.listen(port, "0.0.0.0", () => {
 server.on("connection", (ws, request) => {
   ws.on("error", () => console.error("WebSocket connection error"));
   const origin = request.headers.origin;
-  if (origin && origin !== frontendOrigin) {
+  if (origin && !frontendOrigins.includes(origin)) {
     ws.close(1008, "Invalid origin");
     return;
   }

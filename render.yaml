@@ -19,6 +19,8 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
+        value: https://whitespace-eight-mu.vercel.app
+      - key: ADDITIONAL_FRONTEND_ORIGINS
         fromService:
           type: web
           name: whitespace-web
@@ -47,6 +49,8 @@ services:
           name: whitespace-api
           envVarKey: JWT_SECRET
       - key: FRONTEND_URL
+        value: https://whitespace-eight-mu.vercel.app
+      - key: ADDITIONAL_FRONTEND_ORIGINS
         fromService:
           type: web
           name: whitespace-web
